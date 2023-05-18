@@ -32,13 +32,13 @@ class Kickstarter
             // You can set any number of default request options.
             'timeout'  => 10.0,
             'cookies' => true,
-            'proxy' => sprintf(
-                'socks5://%s:%s@%s:%s',
-                PROXY_USERNAME,
-                PROXY_PASSWORD,
-                PROXY_HOST,
-                PROXY_PORT
-            ),
+//            'proxy' => sprintf(
+ //               'socks5://%s:%s@%s:%s',
+   //             PROXY_USERNAME,
+     //           PROXY_PASSWORD,
+       //         PROXY_HOST,
+         //       PROXY_PORT
+           // ),
         ]);
 
         // Add the cookie plugin to the client
@@ -51,14 +51,14 @@ class Kickstarter
             $options = [
                 'debug' => false,
                 'headers' => [
-                    'User-Agent' => 'Materialist (Like Gecko) '.md5($url),
+                    'User-Agent' => 'Materialistic (Like Gecko) '.md5($url),
                     ]
                 ];
             $response = $client->request('GET', $url, $options);
             #$response = $client->request('GET', $url);
             $data = (String)$response->getBody();
         } catch (Exception $e) {
-            print '<h1>'.Error."</h1><br/>";
+            print '<h1>Error</h1><br/>';
             echo '<pre>';
             var_dump($e);
             echo htmlentities($e->getMessage());
