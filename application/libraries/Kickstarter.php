@@ -8,7 +8,7 @@ class Kickstarter
 
     public function __construct()
     {
-        $this->CI =& get_instance();
+        $this->CI = & get_instance();
     }
 
     public function search($query)
@@ -25,21 +25,25 @@ class Kickstarter
         if (file_exists($cachefile)) {
             // die("CACHED");
             return file_get_contents($cachefile);
+        } else {
+            die($cachefile."\n<br/><a href=\"".$url."\">".$url."</a>");
         }
-        $client = new Client([
+        $client = new Client(
+            [
             // Base URI is used with relative requests
             // 'base_uri' => 'https://trello.com/',
             // You can set any number of default request options.
             'timeout'  => 10.0,
             'cookies' => true,
-//            'proxy' => sprintf(
- //               'socks5://%s:%s@%s:%s',
-   //             PROXY_USERNAME,
-     //           PROXY_PASSWORD,
-       //         PROXY_HOST,
-         //       PROXY_PORT
-           // ),
-        ]);
+            'proxy' => sprintf(
+                'socks5://%s:%s@%s:%s',
+                PROXY_USERNAME,
+                PROXY_PASSWORD,
+                PROXY_HOST,
+                PROXY_PORT
+            ),
+            ]
+        );
 
         // Add the cookie plugin to the client
         // $client->addSubscriber($cookiePlugin);
@@ -56,13 +60,12 @@ class Kickstarter
                 ];
             $response = $client->request('GET', $url, $options);
             #$response = $client->request('GET', $url);
-            $data = (String)$response->getBody();
+            $data = (string)$response->getBody();
         } catch (Exception $e) {
             print '<h1>Error</h1><br/>';
             echo '<pre>';
-            var_dump($e);
             echo htmlentities($e->getMessage());
-            echo html_entity_decode((String)$e->getResponse()->getBody());
+            echo html_entity_decode((string)$e->getResponse()->getBody());
             echo '</pre>';
             die();
         }
@@ -73,7 +76,7 @@ class Kickstarter
             return false;
         }
 
-        $data = (String)$response->getBody();
+        $data = (string)$response->getBody();
 
         file_put_contents($cachefile, $data);
 

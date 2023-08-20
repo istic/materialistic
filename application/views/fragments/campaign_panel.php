@@ -2,25 +2,29 @@
 <div class="row">
   <div class="col-sm-6 col-md-3">
     <a href="#" class="thumbnail">
-      <img src="<?PHP echo $campaign->photo ?>" alt="...">
+      <img src="<?php echo $campaign->photo ?>" alt="...">
     </a>
   </div>
   <div class="col-sm-6 col-md-6">
-  	<h1><a href="<?PHP echo $campaign->URL; ?>"><?PHP echo $campaign->name ?></a></h1>
-  	<p><?PHP echo $campaign->status; ?>, <?PHP echo number_format($campaign->backer_count); ?> backers
-  	raised <?PHP echo view_currency($campaign->currency, $campaign->pledged); ?> of a total of 
-  		<?PHP echo view_currency($campaign->currency, $campaign->target); ?> 
+  	<h1><a href="<?php echo $campaign->URL; ?>"><?php echo $campaign->name ?></a></h1>
+  	<p><?php echo $campaign->status; ?>, <?php echo number_format($campaign->backer_count); ?> backers
+  	<?php if($campaign->target) { ?>
+  	raised <?php echo view_currency($campaign->currency, $campaign->pledged); ?> of a total of 
+  		<?php echo view_currency($campaign->currency, $campaign->target); ?> 
+		<?php } ?>
 
 
 <br/>
 
-  	(<?PHP number_format(printf('%d', ($campaign->pledged/$campaign->target) * 100)); ?>% Funded)
+  	<?php if($campaign->target) { ?>
+			(<?php number_format(printf('%d', ($campaign->pledged / $campaign->target) * 100)); ?>% Funded)
+		<?php } ?>
   	</p>
-  	<p><?PHP echo $campaign->date_start; ?> &ndash; <?PHP echo $campaign->date_end; ?></p>
-    <?PHP if(isset($action)){ ?>
+  	<p><?php echo $campaign->date_start; ?> &ndash; <?php echo $campaign->date_end; ?></p>
+    <?php if(isset($action)) { ?>
     	<div class="pull-right">
-    		<?PHP echo $action ?>
+    		<?php echo $action ?>
     	</div>
-    <?PHP } ?>
+    <?php } ?>
   </div>
 </div>
