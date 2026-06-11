@@ -1,6 +1,6 @@
 {
     "require": {
         "guzzlehttp/guzzle": "^7.2",
-        "guzzlehttp/psr7": "^1.4"
+        "guzzlehttp/psr7": "^2.10"
     }
 }
