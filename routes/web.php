@@ -8,6 +8,7 @@ use App\Http\Controllers\StoreCampaignController;
 use App\Http\Controllers\StorePledgeController;
 use App\Http\Controllers\ToggleReasonableController;
 use App\Http\Controllers\UpdatePledgeController;
+use App\Http\Controllers\UpdatePledgeDeliveryController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -24,6 +25,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/pledges/{pledge}/edit', EditPledgeController::class)->name('pledges.edit');
     Route::put('/pledges/{pledge}', UpdatePledgeController::class)->name('pledges.update');
     Route::delete('/pledges/{pledge}', DestroyPledgeController::class)->name('pledges.destroy');
+    Route::patch('/pledges/{pledge}/delivery', UpdatePledgeDeliveryController::class)->name('pledges.delivery');
 });
 
 Route::view('/account/passkeys', 'account.passkeys')->middleware(['auth', 'verified', 'password.confirm'])->name('account.passkeys');
