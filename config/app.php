@@ -55,6 +55,13 @@ return [
     'url' => env('APP_URL', 'http://localhost'),
 
     /*
+    | Proxies whose X-Forwarded-* headers are trusted: '*' or a comma-separated
+    | list of IPs/CIDRs. Leave unset unless the app is only reachable through a
+    | reverse proxy or tunnel (e.g. the dev Cloudflare tunnel).
+    */
+    'trusted_proxies' => env('TRUSTED_PROXIES'),
+
+    /*
     |--------------------------------------------------------------------------
     | Application Timezone
     |--------------------------------------------------------------------------
