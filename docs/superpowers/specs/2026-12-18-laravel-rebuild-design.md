@@ -33,7 +33,7 @@ Rebuild the bitrotted CodeIgniter 3 app (crowdfunding backer's tracker) on
   delivered (enum: No, Partially, Yes), date_promised, date_reasonable,
   date_delivered, timestamps.
 - `campaign_logs`, `pledge_logs`: child tables (entry, timestamps).
-- `exchange_rates`: date (unique), rates (JSON).
+- `exchange_rates`: date (unique), base (3-char), rates (JSON).
 - spatie tables: roles, permissions, model_has_roles, etc.
 
 ## Legacy importer
