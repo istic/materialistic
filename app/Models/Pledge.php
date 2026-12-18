@@ -34,16 +34,19 @@ class Pledge extends Model
         ];
     }
 
+    /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
+    /** @return BelongsTo<Campaign, $this> */
     public function campaign(): BelongsTo
     {
         return $this->belongsTo(Campaign::class);
     }
 
+    /** @return HasMany<PledgeLog, $this> */
     public function logs(): HasMany
     {
         return $this->hasMany(PledgeLog::class);

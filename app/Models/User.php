@@ -36,6 +36,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         ];
     }
 
+    /** @return HasMany<Pledge, $this> */
     public function pledges(): HasMany
     {
         return $this->hasMany(Pledge::class);

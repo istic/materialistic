@@ -28,11 +28,13 @@ class Campaign extends Model
         ];
     }
 
+    /** @return HasMany<Pledge, $this> */
     public function pledges(): HasMany
     {
         return $this->hasMany(Pledge::class);
     }
 
+    /** @return HasMany<CampaignLog, $this> */
     public function logs(): HasMany
     {
         return $this->hasMany(CampaignLog::class);
