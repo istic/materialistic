@@ -54,7 +54,7 @@ Expected: only `data docs graphify-out` (plus dotfiles) remain.
 
 ```bash
 rsync -a --exclude .git --exclude node_modules --exclude vendor --exclude graphify-out \
-  --exclude .claude --exclude .remember --exclude .env \
+  --exclude .claude/settings.local.json --exclude .remember --exclude .env \
   ../laravel-starter-kit/ ./
 printf '\ngraphify-out/\ndata/materialistic.sql\n' >> .gitignore
 sort -u .gitignore -o .gitignore
@@ -165,6 +165,20 @@ Expected: FAIL (`RoleSeeder` not found).
 
 - [ ] **Step 4: Implement**
 
+`app/Enums/Role.php` (so role names are never magic strings):
+
+```php
+<?php
+
+namespace App\Enums;
+
+enum Role: string
+{
+    case Admin = 'admin';
+    case User = 'user';
+}
+```
+
 `database/seeders/RoleSeeder.php`:
 
 ```php
@@ -172,6 +186,7 @@ Expected: FAIL (`RoleSeeder` not found).
 
 namespace Database\Seeders;
 
+use App\Enums\Role as RoleName;
 use Illuminate\Database\Seeder;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
@@ -184,8 +199,8 @@ class RoleSeeder extends Seeder
         app(PermissionRegistrar::class)->forgetCachedPermissions();
 
         $access = Permission::findOrCreate('admin.access');
-        Role::findOrCreate('admin')->givePermissionTo($access);
-        Role::findOrCreate('user');
+        Role::findOrCreate(RoleName::Admin->value)->givePermissionTo($access);
+        Role::findOrCreate(RoleName::User->value);
     }
 }
 ```
@@ -397,7 +412,7 @@ Schema::create('campaigns', function (Blueprint $table) {
     $table->double('target')->nullable();
     $table->double('pledged')->nullable();
     $table->string('currency', 3)->nullable();
-    $table->string('status', 15)->nullable();
+    $table->string('status', 15)->nullable()->index();
     $table->string('creator')->nullable();
     $table->string('category', 63)->nullable();
     $table->string('photo')->nullable();
@@ -419,8 +434,8 @@ Schema::create('pledges', function (Blueprint $table) {
     $table->string('backing_tier')->nullable();
     $table->string('description', 1023)->nullable();
     $table->float('value')->nullable();
-    $table->string('delivered', 15)->default('No');
-    $table->date('date_promised')->nullable();
+    $table->string('delivered', 15)->default('No')->index();
+    $table->date('date_promised')->nullable()->index();
     $table->date('date_reasonable')->nullable();
     $table->date('date_delivered')->nullable();
     $table->timestamps();
@@ -477,7 +492,10 @@ class Campaign extends Model
     /** @use HasFactory<CampaignFactory> */
     use HasFactory;
 
-    protected $guarded = [];
+    protected $fillable = [
+        'name', 'url', 'site', 'target', 'pledged', 'currency', 'status', 'creator', 'category',
+        'photo', 'country', 'backer_count', 'date_start', 'date_end', 'date_checked',
+    ];
 
     protected function casts(): array
     {
@@ -519,7 +537,15 @@ class Pledge extends Model
     /** @use HasFactory<PledgeFactory> */
     use HasFactory;
 
-    protected $guarded = [];
+    protected $fillable = [
+        'user_id', 'campaign_id', 'backing_tier', 'description', 'value', 'delivered',
+        'date_promised', 'date_reasonable', 'date_delivered',
+    ];
+
+    /** Mirrors the column default in the migration. */
+    protected $attributes = [
+        'delivered' => 'No',
+    ];
 
     protected function casts(): array
     {
@@ -558,10 +584,10 @@ use Illuminate\Database\Eloquent\Model;
 
 class CampaignLog extends Model
 {
-    protected $guarded = [];
+    protected $fillable = ['entry'];
 }
 ```
-(`PledgeLog` identical with the class name changed.)
+(`PledgeLog` identical with the class name changed. The `campaign_id`/`pledge_id` foreign keys are set by the `logs()->create()` relation, so they are not fillable.)
 
 `app/Models/ExchangeRate.php`:
 ```php
@@ -573,7 +599,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class ExchangeRate extends Model
 {
-    protected $guarded = [];
+    protected $fillable = ['date', 'base', 'rates'];
 
     protected function casts(): array
     {
@@ -723,6 +749,8 @@ use Illuminate\Support\Facades\Hash;
 
 class LegacyPassword
 {
+    public const PREFIX = 'hash:sha1:';
+
     /** Verify a legacy hash and, on success, replace it with a modern one. */
     public function upgrade(string $email, string $password): void
     {
@@ -733,7 +761,7 @@ class LegacyPassword
             return;
         }
 
-        $expected = 'hash:sha1:'.sha1($key.$password);
+        $expected = self::PREFIX.sha1($key.$password);
 
         if (hash_equals($user->legacy_password, $expected)) {
             $user->forceFill(['password' => Hash::make($password), 'legacy_password' => null])->save();
@@ -937,7 +965,10 @@ use App\Models\ExchangeRate;
 use App\Models\Pledge;
 use App\Models\PledgeLog;
 use App\Models\User;
+use App\Enums\Role;
+use App\Services\LegacyPassword;
 use Illuminate\Console\Command;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -952,13 +983,14 @@ class ImportLegacy extends Command
     {
         $old = DB::connection($this->argument('connection'));
 
-        DB::transaction(function () use ($old) {
+        // Trusted one-off import: legacy IDs and timestamps are written directly, bypassing $fillable.
+        Model::unguarded(fn () => DB::transaction(function () use ($old) {
             $this->users($old);
             $this->campaigns($old);
             $this->pledges($old);
             $this->logs($old);
             $this->rates($old);
-        });
+        }));
 
         $this->info(sprintf(
             'Imported %d users, %d campaigns, %d pledges, %d rates.',
@@ -985,10 +1017,10 @@ class ImportLegacy extends Command
             if ($isNew) {
                 // A random modern password: the user signs in via legacy_password or resets.
                 $user->password = Hash::make(Str::random(40));
-                $user->legacy_password = str_starts_with((string) $r->password, 'hash:sha1:') ? $r->password : null;
+                $user->legacy_password = str_starts_with((string) $r->password, LegacyPassword::PREFIX) ? $r->password : null;
             }
             $user->save();
-            $user->syncRoles($r->is_admin ? ['admin'] : ['user']);
+            $user->syncRoles($r->is_admin ? Role::Admin->value : Role::User->value);
         }
     }
 
@@ -1019,8 +1051,11 @@ class ImportLegacy extends Command
 
     private function pledges($old): void
     {
+        $userIds = User::pluck('id')->flip();
+        $campaignIds = Campaign::pluck('id')->flip();
+
         foreach ($old->table('pledge')->orderBy('id')->get() as $r) {
-            if (! User::whereKey($r->user_id)->exists() || ! Campaign::whereKey($r->campaign_id)->exists()) {
+            if (! $userIds->has($r->user_id) || ! $campaignIds->has($r->campaign_id)) {
                 $this->warn("Skipping pledge {$r->id}: missing user or campaign.");
 
                 continue;
@@ -1043,8 +1078,11 @@ class ImportLegacy extends Command
 
     private function logs($old): void
     {
+        $campaignIds = Campaign::pluck('id')->flip();
+        $pledgeIds = Pledge::pluck('id')->flip();
+
         foreach ($old->table('campaign_log')->orderBy('id')->get() as $r) {
-            if (! Campaign::whereKey($r->crowdfund_id)->exists()) {
+            if (! $campaignIds->has($r->crowdfund_id)) {
                 continue;
             }
             CampaignLog::updateOrCreate(['id' => $r->id], [
@@ -1055,7 +1093,7 @@ class ImportLegacy extends Command
             ]);
         }
         foreach ($old->table('pledge_log')->orderBy('id')->get() as $r) {
-            if (! Pledge::whereKey($r->pledge_id)->exists()) {
+            if (! $pledgeIds->has($r->pledge_id)) {
                 continue;
             }
             PledgeLog::updateOrCreate(['id' => $r->id], [
@@ -1162,6 +1200,8 @@ composer require --dev barryvdh/laravel-ide-helper barryvdh/laravel-debugbar --i
 php artisan ide-helper:generate && php artisan ide-helper:models --nowrite && php artisan ide-helper:meta
 ```
 Add the generated `_ide_helper*.php` and `.phpstorm.meta.php` to `.gitignore`. Optional: `composer require --dev laravel/boost` and `php artisan boost:install` if the user wants Boost (its MCP server failed to connect in the planning session, so verify first).
+
+- [ ] **Step 4b: Boost best-practice test conventions.** In `tests/Pest.php` swap `RefreshDatabase` for `LazilyRefreshDatabase` (Boost `rules/testing.md`). In `SchemaTest`, assert persistence with `$this->assertModelExists($pledge)` where a raw DB assertion would otherwise be used. Add factory states as later plans need them (e.g. `Pledge::factory()->delivered()`), not speculatively.
 
 - [ ] **Step 5: Add `Model::preventLazyLoading(! app()->isProduction());`** to `AppServiceProvider::boot()`, run the full suite, fix any N+1 it surfaces.
 
