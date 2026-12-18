@@ -1128,7 +1128,48 @@ With `LEGACY_ENCRYPTION_KEY` set in `.env`, ask the user to sign in with their o
 
 ---
 
-### Task 9: Quality gates, changelog, draft PR
+### Task 9: AI tooling borrowed from the laravel-ai-starter plugin
+
+Adopt only the parts compatible with this stack (the plugin's Herd/MySQL/Livewire/VitePress steps are not used). Source dir: `T=/home/aquarion/.claude/plugins/cache/anthropic-plugin-directory/laravel-ai-starter/1.0.0-5f0b4caf9613/skills/new-laravel-project/templates`.
+
+- [ ] **Step 1: Copy guidelines** (not `filament.md`; there is no Filament)
+
+```bash
+mkdir -p .ai/guidelines
+for f in actions code-style controllers documentation naming routing testing; do cp "$T/guidelines/$f.md" .ai/guidelines/; done
+```
+The templates are in German. Read them, and where one conflicts with the starter kit's existing conventions (Pint config, Pest `--parallel`), keep the kit's and edit the guideline.
+
+- [ ] **Step 2: Conform the tests to `testing.md`.** It requires `test('it ...', fn)` instead of `it('...')` and no helper functions or shared `beforeEach` closures: every test sets up inline. Rewrite the tests written in Tasks 3-7 accordingly (edit by hand with the Edit tool; no sed), then run `php artisan test --parallel`. Expected: PASS.
+
+- [ ] **Step 3: AGENTS.md** at the repo root:
+
+```markdown
+# Agent Instructions
+
+- Follow all guidelines in `.ai/guidelines/`
+- Run `vendor/bin/pint` before committing PHP changes
+- Run `php artisan test --parallel` before committing
+- Use Pest for testing, never PHPUnit directly
+- Use factories for test data
+- Follow Laravel conventions over custom solutions
+```
+
+- [ ] **Step 4: Dev packages**
+
+```bash
+composer require --dev barryvdh/laravel-ide-helper barryvdh/laravel-debugbar --ignore-platform-req=ext-opentelemetry
+php artisan ide-helper:generate && php artisan ide-helper:models --nowrite && php artisan ide-helper:meta
+```
+Add the generated `_ide_helper*.php` and `.phpstorm.meta.php` to `.gitignore`. Optional: `composer require --dev laravel/boost` and `php artisan boost:install` if the user wants Boost (its MCP server failed to connect in the planning session, so verify first).
+
+- [ ] **Step 5: Add `Model::preventLazyLoading(! app()->isProduction());`** to `AppServiceProvider::boot()`, run the full suite, fix any N+1 it surfaces.
+
+- [ ] **Step 6: Commit** (`⚙️ Add AI guidelines, AGENTS.md, IDE helper and debugbar`).
+
+---
+
+### Task 10: Quality gates, changelog, draft PR
 
 - [ ] **Step 1: Run the gates**
 
