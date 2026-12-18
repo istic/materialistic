@@ -1,4 +1,41 @@
-# Laravel Starter Kit
+# Materialistic
+
+The crowdfunding backer's tracker: keep track of the campaigns you've backed,
+what you pledged, and whether (and how late) the rewards turned up.
+
+Rebuilt on Laravel 13 from [istic/laravel-starter-kit](https://github.com/istic/laravel-starter-kit)
+(the original was CodeIgniter 3; its history is in git). Sign-in is Laravel
+Fortify with passkeys; roles use `spatie/laravel-permission` (`admin`, `user`).
+
+## Quick start
+
+```bash
+composer setup            # install, .env, key, migrate, npm build
+php artisan db:seed --class=RoleSeeder
+php artisan serve         # passkeys need localhost or HTTPS, and APP_URL to match
+```
+
+## Importing the legacy CodeIgniter database
+
+1. Load the old dump into any MariaDB/MySQL database.
+2. Set `LEGACY_DB_*` (connection) in `.env`, and `LEGACY_ENCRYPTION_KEY` to the
+   old app's `encryption_key` so old `hash:sha1:` passwords keep working.
+3. `php artisan migrate && php artisan db:seed --class=RoleSeeder`
+4. `php artisan materialistic:import-legacy`
+
+The import is safe to re-run (already imported users are never modified) and
+refuses to run if a different account already holds a legacy user ID. Legacy
+passwords are upgraded to Laravel hashes on each user's first successful login.
+Nobody is an admin after import: grant the role with
+`User::find($id)->assignRole('admin')` in `php artisan tinker`.
+
+Plans and design docs live in `docs/superpowers/`.
+
+---
+
+# Laravel Starter Kit documentation
+
+The sections below are inherited from the starter kit this app was built on.
 
 A Laravel 13 starter kit with version exposure, OpenTelemetry (backend + browser),
 a dev-only Cloudflare tunnel, Pest test config, and a full CI/CD + Dependabot

@@ -10,6 +10,11 @@ The kit has no tagged releases yet, so earlier entries are grouped by date.
 
 ### Added
 
+- Materialistic rebuild on Laravel 13 (replacing CodeIgniter 3): Fortify
+  authentication with passkeys, `spatie/laravel-permission` roles, new
+  campaign/pledge/log/exchange-rate schema, and `materialistic:import-legacy`
+  with first-login upgrade of legacy SHA1 passwords. Passkey management
+  requires a verified email; password reset revokes passkeys and sessions.
 - Matomo analytics: `App\Services\MatomoService` finds or creates the Matomo
   site for `APP_URL`, ensures goals from `config('services.matomo.goals')`
   exist, and caches the result. Enabled by `MATOMO_URL` and

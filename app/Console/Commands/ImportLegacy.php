@@ -13,6 +13,7 @@ use App\Services\LegacyPassword;
 use Illuminate\Console\Command;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -29,9 +30,12 @@ class ImportLegacy extends Command
 
         // Never overwrite a different account that already holds a legacy user's ID: pledges would
         // attach to the wrong person and their email/roles would be replaced.
-        $legacyEmails = $old->table('user')->pluck('email', 'id');
-        $collisions = User::whereIn('id', $legacyEmails->keys()->all())->pluck('email', 'id')
-            ->filter(fn ($email, $id) => $email !== $legacyEmails[$id]);
+        // An existing row only counts as "already imported" if its email, created_at and
+        // email_verified_at all equal the legacy row's: someone who self-registered with a legacy
+        // user's email beforehand cannot fake the creation time.
+        $legacyUsers = $old->table('user')->get()->keyBy('id');
+        $collisions = User::whereIn('id', $legacyUsers->keys()->all())->get()
+            ->reject(fn (User $u) => $this->isSameAccount($u, $legacyUsers[$u->id]));
 
         if ($collisions->isNotEmpty()) {
             $this->error('Refusing to import: these user IDs already belong to different accounts: '.$collisions->keys()->implode(', ').'.');
@@ -54,6 +58,16 @@ class ImportLegacy extends Command
         ));
 
         return self::SUCCESS;
+    }
+
+    private function isSameAccount(User $user, object $legacy): bool
+    {
+        $same = fn ($a, $b) => ($a === null && $b === null)
+            || ($a !== null && $b !== null && Carbon::parse($a)->equalTo(Carbon::parse($b)));
+
+        return $user->email === $legacy->email
+            && $same($user->created_at, $legacy->created_stamp)
+            && $same($user->email_verified_at, $legacy->validated_stamp);
     }
 
     private function users(ConnectionInterface $old): void

@@ -150,6 +150,14 @@ it('refuses to run when a different account already holds a legacy user id', fun
         ->and(Campaign::count())->toBe(0);
 });
 
+it('refuses when someone self-registered with a legacy email before the import', function () {
+    User::factory()->create(['id' => 1, 'email' => 'ada@example.test', 'email_verified_at' => null]);
+
+    $this->artisan('materialistic:import-legacy')->assertFailed();
+
+    expect(Pledge::count())->toBe(0)->and(User::count())->toBe(1);
+});
+
 it('leaves already imported users untouched on a re-run', function () {
     $this->artisan('materialistic:import-legacy')->assertSuccessful();
     User::find(2)->forceFill(['name' => 'Renamed by user'])->save();
