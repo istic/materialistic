@@ -5,9 +5,11 @@ use App\Http\Controllers\CreatePledgeController;
 use App\Http\Controllers\DestroyPledgeController;
 use App\Http\Controllers\EditPledgeController;
 use App\Http\Controllers\ListPledgesController;
+use App\Http\Controllers\ShowAccountSettingsController;
 use App\Http\Controllers\StoreCampaignController;
 use App\Http\Controllers\StorePledgeController;
 use App\Http\Controllers\ToggleReasonableController;
+use App\Http\Controllers\UpdateAccountSettingsController;
 use App\Http\Controllers\UpdatePledgeController;
 use App\Http\Controllers\UpdatePledgeDeliveryController;
 use Illuminate\Support\Facades\Route;
@@ -28,6 +30,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::delete('/pledges/{pledge}', DestroyPledgeController::class)->name('pledges.destroy');
     Route::patch('/pledges/{pledge}/delivery', UpdatePledgeDeliveryController::class)->name('pledges.delivery');
     Route::get('/my/projects', ListPledgesController::class)->name('pledges.index');
+    Route::get('/account/settings', ShowAccountSettingsController::class)->name('account.settings');
+    Route::put('/account/settings', UpdateAccountSettingsController::class)->name('account.settings.update');
 });
 
 Route::view('/account/passkeys', 'account.passkeys')->middleware(['auth', 'verified', 'password.confirm'])->name('account.passkeys');
