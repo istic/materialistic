@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\Fortify\ResetUserPassword;
 use App\Models\User;
 
 it('shows the login page with a passkey button', function () {
@@ -40,6 +41,31 @@ it('lists passkey controls for a signed-in user after password confirmation', fu
         ->get('/account/passkeys')
         ->assertOk()
         ->assertSee('Add a passkey');
+});
+
+it('keeps unverified users off the passkey page', function () {
+    $user = User::factory()->unverified()->create();
+
+    $this->actingAs($user)
+        ->withSession(['auth.password_confirmed_at' => time()])
+        ->get('/account/passkeys')
+        ->assertRedirect(route('verification.notice'));
+});
+
+it('revokes passkeys when a password is reset', function () {
+    $user = User::factory()->create();
+    $user->passkeys()->create([
+        'name' => 'Laptop',
+        'credential_id' => 'abc',
+        'credential' => [],
+    ]);
+
+    app(ResetUserPassword::class)->reset($user, [
+        'password' => 'a brand new password',
+        'password_confirmation' => 'a brand new password',
+    ]);
+
+    expect($user->passkeys()->count())->toBe(0);
 });
 
 it('exposes the passkey login options endpoint to guests', function () {

@@ -28,5 +28,8 @@ class ResetUserPassword implements ResetsUserPasswords
         $user->forceFill([
             'password' => Hash::make($input['password']),
         ])->save();
+
+        // Recovering an account must also revoke any passkey an earlier (possibly hostile) holder registered.
+        $user->passkeys()->delete();
     }
 }

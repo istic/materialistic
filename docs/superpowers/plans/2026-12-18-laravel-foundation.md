@@ -1507,6 +1507,10 @@ Add the generated `_ide_helper*.php` and `.phpstorm.meta.php` to `.gitignore`. O
 
 ### Task 10: Quality gates, changelog, draft PR
 
+- [ ] **Step 0: Update dependencies and audit.** The starter kit's lockfile carries 54 advisories (Laravel, Symfony, Guzzle, ...). Run `composer update --ignore-platform-req=ext-opentelemetry` then `composer audit`; expected: no advisories (or list any that remain with their reason). Run the full suite after updating.
+
+- [ ] **Step 0b: Passkey API verification gap.** Fortify's `/user/passkeys*` routes cannot take `verified` via config, so an unverified user can still call them directly (the UI page is gated and password reset revokes passkeys). Either add an app middleware that applies `verified` to those route names (`passkey.store`, `passkey.registration-options`) or record the gap in the PR description.
+
 - [ ] **Step 1: Run the gates**
 
 ```bash
