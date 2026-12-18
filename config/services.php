@@ -35,6 +35,8 @@ return [
         ],
     ],
 
+    'legacy' => ['encryption_key' => env('LEGACY_ENCRYPTION_KEY')],
+
     'matomo' => [
         'url' => env('MATOMO_URL'),
         'auth_token' => env('MATOMO_AUTH_TOKEN'),
