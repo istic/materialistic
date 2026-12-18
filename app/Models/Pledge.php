@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\Delivered;
 use App\Enums\PledgeStatus;
+use App\Services\CurrencyConversionService;
 use Database\Factories\PledgeFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -83,6 +84,28 @@ class Pledge extends Model
         $deadline = $this->deadline($reasonable);
 
         return $deadline === null ? null : $deadline->diffInWeeks($this->date_delivered ?? now(), false);
+    }
+
+    /** Days between the deadline and delivery (or today if undelivered); negative when early. */
+    public function latenessInDays(bool $reasonable = false): ?float
+    {
+        $deadline = $this->deadline($reasonable);
+
+        return $deadline === null ? null : $deadline->diffInDays($this->date_delivered ?? now(), false);
+    }
+
+    /** The pledge value in $currency, at the campaign's end-date rates once it has ended; null when no rate exists. */
+    public function valueIn(string $currency, CurrencyConversionService $converter): ?float
+    {
+        $campaign = $this->campaign;
+        $ended = $campaign->date_end !== null && $campaign->date_end->isPast();
+
+        return $converter->convert(
+            (float) ($this->value ?? 0),
+            $campaign->currency ?? $currency,
+            $currency,
+            $ended ? $campaign->date_end : null,
+        );
     }
 
     public function status(bool $reasonable = false): PledgeStatus

@@ -7,7 +7,13 @@ use Database\Factories\CampaignFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
+/**
+ * @property string|null $currency
+ * @property string|null $category
+ * @property Carbon|null $date_end
+ */
 class Campaign extends Model
 {
     /** @use HasFactory<CampaignFactory> */
