@@ -10,6 +10,8 @@ The kit has no tagged releases yet, so earlier entries are grouped by date.
 
 ### Added
 
+- Currency conversion service with a daily `rates:fetch` job (Open Exchange
+  Rates) and an account settings page (name, pronoun, home currency).
 - Campaigns and pledges: add a campaign by hand, create/edit/delete pledges,
   delivery updates, `/my/projects` list with deadline and lateness status;
   importer converts legacy zero-dates to null.
