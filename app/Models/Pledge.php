@@ -3,12 +3,21 @@
 namespace App\Models;
 
 use App\Enums\Delivered;
+use App\Enums\PledgeStatus;
 use Database\Factories\PledgeFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
+/**
+ * @property Delivered $delivered
+ * @property Carbon|null $date_promised
+ * @property Carbon|null $date_reasonable
+ * @property Carbon|null $date_delivered
+ */
 class Pledge extends Model
 {
     /** @use HasFactory<PledgeFactory> */
@@ -32,6 +41,57 @@ class Pledge extends Model
             'date_reasonable' => 'date',
             'date_delivered' => 'date',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        // An undelivered pledge never has a delivery date.
+        static::saving(function (Pledge $pledge): void {
+            if ($pledge->delivered === Delivered::No) {
+                $pledge->date_delivered = null;
+            }
+        });
+    }
+
+    /** @param Builder<Pledge> $query */
+    public function scopeWaiting(Builder $query): void
+    {
+        $query->whereIn('delivered', [Delivered::No->value, Delivered::Partially->value, Delivered::Failed->value]);
+    }
+
+    /** @param Builder<Pledge> $query */
+    public function scopeDelivered(Builder $query): void
+    {
+        $query->where('delivered', Delivered::Yes->value);
+    }
+
+    public function deadline(bool $reasonable = false): ?Carbon
+    {
+        return ($reasonable ? $this->date_reasonable : null) ?? $this->date_promised;
+    }
+
+    public function isLate(bool $reasonable = false): bool
+    {
+        $deadline = $this->deadline($reasonable);
+
+        return $deadline !== null && ($this->date_delivered ?? now())->greaterThan($deadline);
+    }
+
+    /** Weeks between the deadline and delivery (or today if undelivered); negative when early. */
+    public function latenessInWeeks(bool $reasonable = false): ?float
+    {
+        $deadline = $this->deadline($reasonable);
+
+        return $deadline === null ? null : $deadline->diffInWeeks($this->date_delivered ?? now(), false);
+    }
+
+    public function status(bool $reasonable = false): PledgeStatus
+    {
+        return match (true) {
+            $this->delivered === Delivered::Failed => PledgeStatus::Failed,
+            $this->delivered === Delivered::Yes => $this->isLate($reasonable) ? PledgeStatus::ArrivedLate : PledgeStatus::Arrived,
+            default => $this->isLate($reasonable) ? PledgeStatus::InProgressLate : PledgeStatus::InProgress,
+        };
     }
 
     /** @return BelongsTo<User, $this> */
