@@ -10,6 +10,6 @@ class ExchangeRate extends Model
 
     protected function casts(): array
     {
-        return ['date' => 'date', 'rates' => 'array'];
+        return ['date' => 'date:Y-m-d', 'rates' => 'array'];
     }
 }
