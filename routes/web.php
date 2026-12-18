@@ -4,6 +4,7 @@ use App\Http\Controllers\CreateCampaignController;
 use App\Http\Controllers\CreatePledgeController;
 use App\Http\Controllers\DestroyPledgeController;
 use App\Http\Controllers\EditPledgeController;
+use App\Http\Controllers\ListPledgesController;
 use App\Http\Controllers\StoreCampaignController;
 use App\Http\Controllers\StorePledgeController;
 use App\Http\Controllers\ToggleReasonableController;
@@ -26,6 +27,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::put('/pledges/{pledge}', UpdatePledgeController::class)->name('pledges.update');
     Route::delete('/pledges/{pledge}', DestroyPledgeController::class)->name('pledges.destroy');
     Route::patch('/pledges/{pledge}/delivery', UpdatePledgeDeliveryController::class)->name('pledges.delivery');
+    Route::get('/my/projects', ListPledgesController::class)->name('pledges.index');
 });
 
 Route::view('/account/passkeys', 'account.passkeys')->middleware(['auth', 'verified', 'password.confirm'])->name('account.passkeys');
