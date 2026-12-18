@@ -2,8 +2,12 @@
 
 use App\Http\Controllers\CreateCampaignController;
 use App\Http\Controllers\CreatePledgeController;
+use App\Http\Controllers\DestroyPledgeController;
+use App\Http\Controllers\EditPledgeController;
 use App\Http\Controllers\StoreCampaignController;
+use App\Http\Controllers\StorePledgeController;
 use App\Http\Controllers\ToggleReasonableController;
+use App\Http\Controllers\UpdatePledgeController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -16,6 +20,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/campaigns/create', CreateCampaignController::class)->name('campaigns.create');
     Route::post('/campaigns', StoreCampaignController::class)->name('campaigns.store');
     Route::get('/pledges/create', CreatePledgeController::class)->name('pledges.create');
+    Route::post('/pledges', StorePledgeController::class)->name('pledges.store');
+    Route::get('/pledges/{pledge}/edit', EditPledgeController::class)->name('pledges.edit');
+    Route::put('/pledges/{pledge}', UpdatePledgeController::class)->name('pledges.update');
+    Route::delete('/pledges/{pledge}', DestroyPledgeController::class)->name('pledges.destroy');
 });
 
 Route::view('/account/passkeys', 'account.passkeys')->middleware(['auth', 'verified', 'password.confirm'])->name('account.passkeys');
