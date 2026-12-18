@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Actions\Legacy\NormaliseLegacyDateAction;
 use App\Enums\Role;
 use App\Models\Campaign;
 use App\Models\CampaignLog;
@@ -23,6 +24,14 @@ class ImportLegacy extends Command
     protected $signature = 'materialistic:import-legacy {connection=legacy : Database connection holding the old tables}';
 
     protected $description = 'Import users, campaigns, pledges, logs and exchange rates from the CodeIgniter database';
+
+    private NormaliseLegacyDateAction $dates;
+
+    public function __construct()
+    {
+        parent::__construct();
+        $this->dates = new NormaliseLegacyDateAction;
+    }
 
     public function handle(): int
     {
@@ -66,8 +75,8 @@ class ImportLegacy extends Command
             || ($a !== null && $b !== null && Carbon::parse($a)->equalTo(Carbon::parse($b)));
 
         return $user->email === $legacy->email
-            && $same($user->created_at, $legacy->created_stamp)
-            && $same($user->email_verified_at, $legacy->validated_stamp);
+            && $same($user->created_at, $this->dates->execute($legacy->created_stamp))
+            && $same($user->email_verified_at, $this->dates->execute($legacy->validated_stamp));
     }
 
     private function users(ConnectionInterface $old): void
@@ -86,9 +95,9 @@ class ImportLegacy extends Command
                 'email' => $r->email,
                 'pronoun' => $r->pronoun ?: null,
                 'home_currency' => $r->home_currency,
-                'email_verified_at' => $r->validated_stamp,
-                'created_at' => $r->created_stamp,
-                'updated_at' => $r->updated_stamp,
+                'email_verified_at' => $this->dates->execute($r->validated_stamp),
+                'created_at' => $this->dates->execute($r->created_stamp),
+                'updated_at' => $this->dates->execute($r->updated_stamp),
             ]);
             // A random modern password: the user signs in via legacy_password or resets.
             $user->password = Hash::make(Str::random(40));
@@ -114,11 +123,11 @@ class ImportLegacy extends Command
                 'photo' => $r->photo,
                 'country' => $r->country,
                 'backer_count' => $r->backer_count,
-                'date_start' => $r->date_start,
-                'date_end' => $r->date_end,
-                'date_checked' => $r->date_checked,
-                'created_at' => $r->date_created,
-                'updated_at' => $r->date_modified,
+                'date_start' => $this->dates->execute($r->date_start),
+                'date_end' => $this->dates->execute($r->date_end),
+                'date_checked' => $this->dates->execute($r->date_checked),
+                'created_at' => $this->dates->execute($r->date_created),
+                'updated_at' => $this->dates->execute($r->date_modified),
             ]);
         }
     }
@@ -141,11 +150,11 @@ class ImportLegacy extends Command
                 'description' => $r->description,
                 'value' => $r->value,
                 'delivered' => $r->is_delivered ?: 'No',
-                'date_promised' => $r->date_promised,
-                'date_reasonable' => $r->date_reasonable,
-                'date_delivered' => $r->date_delivered,
-                'created_at' => $r->date_created,
-                'updated_at' => $r->date_modified,
+                'date_promised' => $this->dates->execute($r->date_promised),
+                'date_reasonable' => $this->dates->execute($r->date_reasonable),
+                'date_delivered' => $this->dates->execute($r->date_delivered),
+                'created_at' => $this->dates->execute($r->date_created),
+                'updated_at' => $this->dates->execute($r->date_modified),
             ]);
         }
     }
@@ -162,8 +171,8 @@ class ImportLegacy extends Command
             CampaignLog::updateOrCreate(['id' => $r->id], [
                 'campaign_id' => $r->crowdfund_id,
                 'entry' => $r->entry ?? '',
-                'created_at' => $r->date_created,
-                'updated_at' => $r->date_created,
+                'created_at' => $this->dates->execute($r->date_created),
+                'updated_at' => $this->dates->execute($r->date_created),
             ]);
         }
         foreach ($old->table('pledge_log')->orderBy('id')->get() as $r) {
@@ -173,8 +182,8 @@ class ImportLegacy extends Command
             PledgeLog::updateOrCreate(['id' => $r->id], [
                 'pledge_id' => $r->pledge_id,
                 'entry' => $r->entry ?? '',
-                'created_at' => $r->date_created,
-                'updated_at' => $r->date_created,
+                'created_at' => $this->dates->execute($r->date_created),
+                'updated_at' => $this->dates->execute($r->date_created),
             ]);
         }
     }
@@ -183,12 +192,13 @@ class ImportLegacy extends Command
     {
         foreach ($old->table('currency_conversion')->orderBy('id')->get() as $r) {
             $data = json_decode((string) $r->conversions, true);
-            if (! is_array($data) || ! isset($data['rates']) || ! $r->date) {
+            $date = $this->dates->execute($r->date);
+            if (! is_array($data) || ! isset($data['rates']) || ! $date) {
                 $this->warn("Skipping exchange rate row {$r->id}: unreadable.");
 
                 continue;
             }
-            ExchangeRate::updateOrCreate(['date' => $r->date], [
+            ExchangeRate::updateOrCreate(['date' => $date], [
                 'base' => $data['base'] ?? 'USD',
                 'rates' => $data['rates'],
             ]);

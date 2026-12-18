@@ -216,10 +216,14 @@ test('it imports campaigns, pledges, logs and rates', function () {
         ['id' => 2, 'date' => '2013-11-18', 'conversions' => 'not json'],
     ]);
 
+    $l->table('pledge')->where('id', 20)->update(['date_promised' => '0000-00-00', 'date_delivered' => '0000-00-00']);
+
     artisan('materialistic:import-legacy')->assertSuccessful();
 
     expect(Campaign::find(10)->url)->toBe('https://example.test/c')
         ->and(Campaign::find(10)->logs)->toHaveCount(1)
+        ->and(Pledge::find(20)->date_promised)->toBeNull()
+        ->and(Pledge::find(20)->date_delivered)->toBeNull()
         ->and(Pledge::find(20)->delivered)->toBe(Delivered::Failed)
         ->and(Pledge::find(20)->logs)->toHaveCount(1)
         ->and(ExchangeRate::count())->toBe(1)
