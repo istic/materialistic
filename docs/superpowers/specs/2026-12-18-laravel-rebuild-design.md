@@ -63,7 +63,22 @@ importer (fixture legacy DB), scrapers (`Http::fake()` + fixtures), currency.
 Pint, Larastan and Biome stay green. CHANGELOG updated under Unreleased.
 Draft PR via `gh pr create --draft`.
 
+## Findings from the real backup (data/materialistic.sql, gitignored)
+
+- Password hashes are `hash:sha1:` + `sha1(encryption_key . password)`, a
+  global-salt SHA1. The importer takes the legacy key from
+  `LEGACY_ENCRYPTION_KEY` in `.env`. On first login the legacy hash is verified,
+  the password is rehashed with Laravel's hasher, and the legacy hash is
+  discarded. Users who never log in keep a legacy hash; those with no key
+  available get a forced reset.
+- `pledge.is_delivered` has a fourth value, `Failed`: the delivered enum is
+  No, Partially, Yes, Failed.
+- `user.home_currency` exists (not in `schema.sql`): kept on `users`.
+- Campaign/pledge/log tables are `latin1`; the importer must convert text to
+  UTF-8 (users table is already utf8).
+- `notification` and `vitality` are dropped as decided.
+- `currency_conversion` has about 400 daily rows: imported into `exchange_rates`.
+
 ## Open items
 
-- Confirm legacy hash format when the real DB is available.
 - Scrapers need live verification later.

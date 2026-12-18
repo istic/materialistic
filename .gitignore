@@ -15,3 +15,5 @@ vendor
 /cache
 data/temp
 
+graphify-out/
+data/materialistic.sql
