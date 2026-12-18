@@ -15,8 +15,8 @@
             <a href="{{ route('stats') }}" class="underline">Stats</a>
             <a href="{{ route('breakdown.category') }}" class="underline">By category</a>
             <a href="{{ route('breakdown.month') }}" class="underline">By month</a>
-            <a href="/my/by-lateness" class="underline">By lateness</a>
-            <a href="/my/in-flight" class="underline">In flight</a>
+            <a href="{{ route('breakdown.lateness') }}" class="underline">By lateness</a>
+            <a href="{{ route('in-flight') }}" class="underline">In flight</a>
             <a href="{{ route('campaigns.create') }}" class="underline">Add a campaign</a>
             <a href="{{ route('account.settings') }}" class="underline">Settings</a>
             <a href="{{ route('account.passkeys') }}" class="underline">Passkeys</a>
