@@ -37,6 +37,8 @@ return [
 
     'legacy' => ['encryption_key' => env('LEGACY_ENCRYPTION_KEY')],
 
+    'openexchangerates' => ['app_id' => env('OPENEXCHANGERATES_APP_ID')],
+
     'matomo' => [
         'url' => env('MATOMO_URL'),
         'auth_token' => env('MATOMO_AUTH_TOKEN'),
