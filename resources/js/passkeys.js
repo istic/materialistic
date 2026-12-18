@@ -1,7 +1,9 @@
 import { Passkeys } from '@laravel/passkeys';
 
 const errorBox = () => document.getElementById('passkey-error');
-const show = (e) => { errorBox().textContent = e?.message ?? 'Passkey request failed.'; };
+const show = (e) => {
+    errorBox().textContent = e?.message ?? 'Passkey request failed.';
+};
 
 document.getElementById('passkey-login')?.addEventListener('click', async () => {
     try {
