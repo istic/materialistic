@@ -10,6 +10,9 @@ The kit has no tagged releases yet, so earlier entries are grouped by date.
 
 ### Added
 
+- Campaigns and pledges: add a campaign by hand, create/edit/delete pledges,
+  delivery updates, `/my/projects` list with deadline and lateness status;
+  importer converts legacy zero-dates to null.
 - Materialistic rebuild on Laravel 13 (replacing CodeIgniter 3): Fortify
   authentication with passkeys, `spatie/laravel-permission` roles, new
   campaign/pledge/log/exchange-rate schema, and `materialistic:import-legacy`
