@@ -8,13 +8,15 @@ Rebuild the bitrotted CodeIgniter 3 app (crowdfunding backer's tracker) on
 - **Location:** this repo. Starter kit files replace the CodeIgniter tree
   (`application/`, `htdocs/`, `etc/`, `Vagrantfile`, old composer/npm files).
   `data/schema.sql` moves to `docs/legacy/`. Old code stays in git history.
-- **Auth:** Laravel Breeze (Blade): login, registration, email verification,
+- **Auth:** Laravel Fortify (headless, Blade views) with passkeys enabled by default: login, registration, email verification,
   password reset. Single `web` session guard. No Sanctum/API (unlike thalium,
   which needs it only for its iOS app).
 - **Authorization:** `spatie/laravel-permission`. Roles `admin` and `user` seeded;
   `is_admin` is replaced by the `admin` role. Access is enforced with
   Gates/Policies and `can:`/`role:` route middleware, not a second auth guard.
-- **Frontend:** Blade + Tailwind (from Breeze), Chart.js for charts.
+- **Frontend:** Blade + Tailwind (hand-written Fortify views), Chart.js for charts.
+  Passkeys use Fortify's built-in support and the `@laravel/passkeys` JS client;
+  2FA and profile/password-update UI are off for now.
 - **Data:** existing MySQL data is imported; the new schema is idiomatic Laravel.
 - **Scrapers:** ported behind an interface, tested with faked HTTP; live
   verification against current sites is deferred. Manual entry always works.
@@ -24,7 +26,7 @@ Rebuild the bitrotted CodeIgniter 3 app (crowdfunding backer's tracker) on
 
 ## Data model
 
-- `users`: Breeze columns + `pronoun` (backed enum). `avatar_id` dropped.
+- `users`: standard Laravel columns + `pronoun` (backed enum). `avatar_id` dropped.
 - `campaigns`: name, url, site, target, pledged, currency, status (enum:
   live, successful, failed, suspended, deleted, canceled), creator, category,
   photo, country, backer_count, start/end/checked dates, timestamps.

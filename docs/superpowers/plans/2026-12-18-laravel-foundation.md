@@ -2,11 +2,11 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Replace the CodeIgniter tree with the Laravel starter kit, with Breeze auth, spatie roles, the new schema and a working legacy-data importer.
+**Goal:** Replace the CodeIgniter tree with the Laravel starter kit, with Fortify auth (passwords plus passkeys), spatie roles, the new schema and a working legacy-data importer.
 
 **Architecture:** Starter kit files are copied over the repo on branch `laravel-rebuild`. Schema is idiomatic Laravel (enums as PHP backed enums, standard timestamps). A one-off `materialistic:import-legacy` command reads a `legacy` DB connection and maps rows across; legacy `hash:sha1:` passwords are kept in `users.legacy_password` and upgraded on first login.
 
-**Tech Stack:** Laravel 13, PHP 8.3+, Pest 4, Laravel Breeze (Blade), spatie/laravel-permission, SQLite for tests, MariaDB for the real import.
+**Tech Stack:** Laravel 13, PHP 8.3+, Pest 4, Laravel Fortify (headless, Blade views written here) with `laravel/passkeys` and `@laravel/passkeys`, spatie/laravel-permission, SQLite for tests, MariaDB for the real import.
 
 **Later plans (not in this plan):** 2 Campaigns/Pledges CRUD + policies; 3 Dashboards + Chart.js; 4 Currency conversion; 5 Scrapers; 6 Admin area + docs pages.
 
@@ -87,33 +87,323 @@ Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
 
 ---
 
-### Task 2: Breeze (Blade) auth
+### Task 2: Fortify auth with passkeys
 
-**Files:** Breeze publishes controllers, views, routes and tests.
+Fortify (>= 1.37) is headless and ships passkey support (`Features::passkeys()`, backed by `laravel/passkeys`); the Blade views are ours. Passkeys need HTTPS or `localhost` and an origin matching `APP_URL`. Features enabled now: registration, password reset, email verification, passkeys. Two-factor auth and profile/password-update UI are deliberately off (passkeys cover the strong-auth case; profile pages arrive in a later plan).
 
-- [ ] **Step 1: Install**
+**Files:**
+- Create: `resources/views/components/layouts/auth.blade.php`, `resources/views/auth/{login,register,forgot-password,reset-password,verify-email,confirm-password}.blade.php`, `resources/views/account/passkeys.blade.php`, `resources/views/dashboard.blade.php`, `resources/js/passkeys.js`, `tests/Feature/AuthTest.php`
+- Modify: `app/Models/User.php`, `app/Providers/FortifyServiceProvider.php` (published), `config/fortify.php` (published), `routes/web.php`, `vite.config.js`
 
-```bash
-composer require laravel/breeze --dev --ignore-platform-req=ext-opentelemetry
-php artisan breeze:install blade --pest --no-interaction
-npm install --ignore-scripts && npm run build
-php artisan migrate --force
+- [ ] **Step 1: Failing test** `tests/Feature/AuthTest.php`
+
+```php
+<?php
+
+use App\Models\User;
+
+it('shows the login page with a passkey button', function () {
+    $this->get('/login')->assertOk()->assertSee('Sign in with a passkey');
+});
+
+it('registers a user and sends them to verify email', function () {
+    $this->post('/register', [
+        'name' => 'Ada', 'email' => 'ada@example.test',
+        'password' => 'correct horse battery', 'password_confirmation' => 'correct horse battery',
+    ])->assertRedirect(config('fortify.home'));
+
+    $this->assertAuthenticated();
+    expect(User::where('email', 'ada@example.test')->exists())->toBeTrue();
+});
+
+it('logs in with a password and out again', function () {
+    $user = User::factory()->create();
+
+    $this->post('/login', ['email' => $user->email, 'password' => 'password'])
+        ->assertRedirect(config('fortify.home'));
+    $this->assertAuthenticatedAs($user);
+
+    $this->post('/logout');
+    $this->assertGuest();
+});
+
+it('keeps guests out of the dashboard and the passkey page', function () {
+    $this->get('/dashboard')->assertRedirect('/login');
+    $this->get('/account/passkeys')->assertRedirect('/login');
+});
+
+it('lists passkey controls for a signed-in user after password confirmation', function () {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)
+        ->withSession(['auth.password_confirmed_at' => time()])
+        ->get('/account/passkeys')
+        ->assertOk()
+        ->assertSee('Add a passkey');
+});
+
+it('exposes the passkey login options endpoint to guests', function () {
+    $this->getJson('/passkeys/login/options')->assertOk();
+});
 ```
 
-- [ ] **Step 2: Enable email verification on the User model**
+- [ ] **Step 2: Run, expect FAIL** (`./vendor/bin/pest tests/Feature/AuthTest.php`).
 
-In `app/Models/User.php` add `implements MustVerifyEmail` (import `Illuminate\Contracts\Auth\MustVerifyEmail`).
+- [ ] **Step 3: Install packages and publish**
 
-- [ ] **Step 3: Run all tests**
+```bash
+composer require laravel/fortify --ignore-platform-req=ext-opentelemetry
+php artisan fortify:install
+npm install @laravel/passkeys --ignore-scripts
+ls database/migrations | grep -i -E "passkey|two_factor"
+```
+`fortify:install` publishes `app/Providers/FortifyServiceProvider.php`, `app/Actions/Fortify/*`, `config/fortify.php` and registers the provider in `bootstrap/providers.php`. If no passkeys migration is listed, run `php artisan vendor:publish --tag=fortify-migrations`. Then `php artisan migrate --force`. A two-factor columns migration may also be published; it is harmless, so leave it and enabling 2FA later needs only a config change.
 
-Run: `./vendor/bin/pest`
-Expected: PASS, including Breeze's `Auth/*` tests. If a kit test conflicts with Breeze's `/` or `/dashboard` route, keep Breeze's and adjust the kit test.
+- [ ] **Step 4: Configure Fortify** in `config/fortify.php`:
 
-- [ ] **Step 4: Commit**
+```php
+'home' => '/dashboard',
+// ...
+'features' => [
+    Features::registration(),
+    Features::resetPasswords(),
+    Features::emailVerification(),
+    Features::passkeys(),
+],
+```
+Leave the `passkeys` options block at its defaults (relying party = host of `APP_URL`, origin = `APP_URL`); set `APP_URL` correctly in `.env`.
+
+- [ ] **Step 5: User model.** In `app/Models/User.php`:
+
+```php
+use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Laravel\Fortify\Contracts\PasskeyUser;
+use Laravel\Fortify\PasskeyAuthenticatable;
+
+class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
+{
+    use PasskeyAuthenticatable;
+    // existing traits (HasFactory, Notifiable, HasRoles from Task 3) stay
+}
+```
+(Task 3 adds `HasRoles`; if Task 3 has not run yet, only these lines apply.)
+
+- [ ] **Step 6: Register the views.** In `app/Providers/FortifyServiceProvider.php` `boot()`:
+
+```php
+Fortify::loginView(fn () => view('auth.login'));
+Fortify::registerView(fn () => view('auth.register'));
+Fortify::requestPasswordResetLinkView(fn () => view('auth.forgot-password'));
+Fortify::resetPasswordView(fn () => view('auth.reset-password', ['request' => request()]));
+Fortify::verifyEmailView(fn () => view('auth.verify-email'));
+Fortify::confirmPasswordView(fn () => view('auth.confirm-password'));
+```
+
+- [ ] **Step 7: Routes** in `routes/web.php`:
+
+```php
+Route::view('/dashboard', 'dashboard')->middleware(['auth', 'verified'])->name('dashboard');
+Route::view('/account/passkeys', 'account.passkeys')->middleware(['auth', 'password.confirm'])->name('account.passkeys');
+```
+(The kit's default `/` route may stay; make guests land on login by leaving `/` as the kit has it.)
+
+- [ ] **Step 8: Views.**
+
+`resources/views/components/layouts/auth.blade.php`:
+```blade
+@props(['title'])
+<!DOCTYPE html>
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ $title }} - {{ config('app.name') }}</title>
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+</head>
+<body class="min-h-screen bg-gray-100 flex items-center justify-center">
+    <main class="w-full max-w-md bg-white shadow rounded p-6 space-y-4">
+        <h1 class="text-xl font-semibold">{{ $title }}</h1>
+        @if (session('status'))
+            <p class="text-green-700 text-sm">{{ session('status') }}</p>
+        @endif
+        @if ($errors->any())
+            <ul class="text-red-600 text-sm list-disc pl-5">
+                @foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach
+            </ul>
+        @endif
+        {{ $slot }}
+    </main>
+</body>
+</html>
+```
+
+`resources/views/auth/login.blade.php` (the passkey button is a plain button; `resources/js/passkeys.js` wires it):
+```blade
+<x-layouts.auth title="Sign in">
+    <button type="button" id="passkey-login" class="w-full rounded bg-gray-900 text-white py-2">Sign in with a passkey</button>
+    <p id="passkey-error" class="text-red-600 text-sm"></p>
+    <hr>
+    <form method="POST" action="{{ route('login') }}" class="space-y-3">
+        @csrf
+        <input type="email" name="email" value="{{ old('email') }}" placeholder="Email" required autocomplete="username webauthn" class="w-full border rounded p-2">
+        <input type="password" name="password" placeholder="Password" required autocomplete="current-password" class="w-full border rounded p-2">
+        <label class="text-sm"><input type="checkbox" name="remember"> Remember me</label>
+        <button class="w-full rounded border py-2">Sign in with password</button>
+    </form>
+    <p class="text-sm"><a href="{{ route('password.request') }}" class="underline">Forgot your password?</a> · <a href="{{ route('register') }}" class="underline">Register</a></p>
+    @vite('resources/js/passkeys.js')
+</x-layouts.auth>
+```
+
+`resources/views/auth/register.blade.php`:
+```blade
+<x-layouts.auth title="Register">
+    <form method="POST" action="{{ route('register') }}" class="space-y-3">
+        @csrf
+        <input name="name" value="{{ old('name') }}" placeholder="Name" required autocomplete="name" class="w-full border rounded p-2">
+        <input type="email" name="email" value="{{ old('email') }}" placeholder="Email" required autocomplete="username" class="w-full border rounded p-2">
+        <input type="password" name="password" placeholder="Password" required autocomplete="new-password" class="w-full border rounded p-2">
+        <input type="password" name="password_confirmation" placeholder="Confirm password" required autocomplete="new-password" class="w-full border rounded p-2">
+        <button class="w-full rounded bg-gray-900 text-white py-2">Register</button>
+    </form>
+    <p class="text-sm"><a href="{{ route('login') }}" class="underline">Already registered?</a></p>
+</x-layouts.auth>
+```
+
+`resources/views/auth/forgot-password.blade.php`:
+```blade
+<x-layouts.auth title="Forgot your password?">
+    <form method="POST" action="{{ route('password.email') }}" class="space-y-3">
+        @csrf
+        <input type="email" name="email" value="{{ old('email') }}" placeholder="Email" required class="w-full border rounded p-2">
+        <button class="w-full rounded bg-gray-900 text-white py-2">Email reset link</button>
+    </form>
+</x-layouts.auth>
+```
+
+`resources/views/auth/reset-password.blade.php`:
+```blade
+<x-layouts.auth title="Reset password">
+    <form method="POST" action="{{ route('password.update') }}" class="space-y-3">
+        @csrf
+        <input type="hidden" name="token" value="{{ $request->route('token') }}">
+        <input type="email" name="email" value="{{ old('email', $request->email) }}" required class="w-full border rounded p-2">
+        <input type="password" name="password" placeholder="New password" required autocomplete="new-password" class="w-full border rounded p-2">
+        <input type="password" name="password_confirmation" placeholder="Confirm password" required autocomplete="new-password" class="w-full border rounded p-2">
+        <button class="w-full rounded bg-gray-900 text-white py-2">Reset password</button>
+    </form>
+</x-layouts.auth>
+```
+
+`resources/views/auth/verify-email.blade.php`:
+```blade
+<x-layouts.auth title="Verify your email">
+    <p class="text-sm">Click the link we emailed you. Didn't get it?</p>
+    <form method="POST" action="{{ route('verification.send') }}">
+        @csrf
+        <button class="rounded border px-3 py-2">Resend verification email</button>
+    </form>
+    <form method="POST" action="{{ route('logout') }}">
+        @csrf
+        <button class="text-sm underline">Log out</button>
+    </form>
+</x-layouts.auth>
+```
+
+`resources/views/auth/confirm-password.blade.php`:
+```blade
+<x-layouts.auth title="Confirm your password">
+    <form method="POST" action="{{ route('password.confirm') }}" class="space-y-3">
+        @csrf
+        <input type="password" name="password" placeholder="Password" required autocomplete="current-password" class="w-full border rounded p-2">
+        <button class="w-full rounded bg-gray-900 text-white py-2">Confirm</button>
+    </form>
+</x-layouts.auth>
+```
+
+`resources/views/dashboard.blade.php` (placeholder until Plan 3):
+```blade
+<x-layouts.auth title="Dashboard">
+    <p>Signed in as {{ auth()->user()->name }}.</p>
+    <p><a href="{{ route('account.passkeys') }}" class="underline">Manage passkeys</a></p>
+    <form method="POST" action="{{ route('logout') }}">
+        @csrf
+        <button class="text-sm underline">Log out</button>
+    </form>
+</x-layouts.auth>
+```
+
+`resources/views/account/passkeys.blade.php`:
+```blade
+<x-layouts.auth title="Passkeys">
+    <p id="passkey-error" class="text-red-600 text-sm"></p>
+    <ul class="space-y-2">
+        @forelse (auth()->user()->passkeys as $passkey)
+            <li class="flex justify-between items-center">
+                <span>{{ $passkey->name }}</span>
+                <form method="POST" action="{{ route('passkey.destroy', $passkey) }}">
+                    @csrf
+                    @method('DELETE')
+                    <button class="text-sm underline text-red-600">Delete</button>
+                </form>
+            </li>
+        @empty
+            <li class="text-sm text-gray-600">No passkeys yet.</li>
+        @endforelse
+    </ul>
+    <form id="passkey-register" class="flex gap-2">
+        <input name="name" placeholder="Passkey name (e.g. Laptop)" required class="flex-1 border rounded p-2">
+        <button class="rounded bg-gray-900 text-white px-3">Add a passkey</button>
+    </form>
+    <p><a href="{{ route('dashboard') }}" class="underline text-sm">Back</a></p>
+    @vite('resources/js/passkeys.js')
+</x-layouts.auth>
+```
+
+`resources/js/passkeys.js`:
+```js
+import { Passkeys } from '@laravel/passkeys';
+
+const errorBox = () => document.getElementById('passkey-error');
+const show = (e) => { errorBox().textContent = e?.message ?? 'Passkey request failed.'; };
+
+document.getElementById('passkey-login')?.addEventListener('click', async () => {
+    try {
+        const response = await Passkeys.verify({ remember: true });
+        window.location.href = response?.redirect ?? '/dashboard';
+    } catch (e) {
+        show(e);
+    }
+});
+
+document.getElementById('passkey-register')?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    try {
+        await Passkeys.register({ name: event.target.elements.name.value });
+        window.location.reload();
+    } catch (e) {
+        show(e);
+    }
+});
+```
+Add `'resources/js/passkeys.js'` to the `input` array of the `laravel()` plugin in `vite.config.js`.
+
+- [ ] **Step 9: Run, expect PASS**
+
+```bash
+npm run build
+./vendor/bin/pest tests/Feature/AuthTest.php
+./vendor/bin/pest
+```
+Expected: PASS. If the passkey page test hits password confirmation, check the session key your Laravel version uses (`auth.password_confirmed_at`) and adjust the test.
+
+- [ ] **Step 10: Manual browser check** (the WebAuthn ceremony cannot be unit-tested): run `php artisan serve`, open `http://localhost:8000`, register, verify email via the log mailer, add a passkey on `/account/passkeys`, log out, and sign in with the passkey button. Record the result in the PR description.
+
+- [ ] **Step 11: Commit**
 
 ```bash
 git add -A
-git commit -m "🎇 Add Laravel Breeze (Blade) authentication
+git commit -m "🎇 Add Fortify authentication with passkeys
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
 ```
@@ -687,7 +977,7 @@ Expected: PASS (2 tests).
 
 **Files:**
 - Create: `app/Services/LegacyPassword.php`, `tests/Feature/LegacyPasswordTest.php`
-- Modify: `app/Http/Requests/Auth/LoginRequest.php`, `config/services.php`, `.env.example`
+- Modify: `app/Providers/FortifyServiceProvider.php`, `config/services.php`, `.env.example`
 
 - [ ] **Step 1: Failing test** `tests/Feature/LegacyPasswordTest.php`
 
@@ -707,7 +997,7 @@ it('upgrades a legacy sha1 hash on successful login', function () {
     ]);
 
     $this->post('/login', ['email' => 'a@example.test', 'password' => 'hunter2'])
-        ->assertRedirect(route('dashboard', absolute: false));
+        ->assertRedirect(config('fortify.home'));
 
     $user->refresh();
     expect($user->legacy_password)->toBeNull()
@@ -770,11 +1060,17 @@ class LegacyPassword
 }
 ```
 
-In `app/Http/Requests/Auth/LoginRequest.php`, inside `authenticate()` immediately before the `Auth::attempt` call add:
+In `app/Providers/FortifyServiceProvider.php` `boot()` add (imports: `App\Models\User`, `App\Services\LegacyPassword`, `Illuminate\Http\Request`, `Illuminate\Support\Facades\Hash`):
 ```php
-app(\App\Services\LegacyPassword::class)->upgrade($this->string('email')->toString(), $this->string('password')->toString());
+Fortify::authenticateUsing(function (Request $request) {
+    app(LegacyPassword::class)->upgrade($request->string('email')->toString(), $request->string('password')->toString());
+
+    $user = User::where('email', $request->string('email')->toString())->first();
+
+    return $user && Hash::check($request->string('password')->toString(), $user->password) ? $user : null;
+});
 ```
-(If Breeze's `authenticate()` differs in this Laravel version, put the call before whichever line calls `Auth::attempt`.)
+Fortify's login pipeline still applies its rate limiter and two-factor/remember handling around this callback, so the legacy check is throttled like any login.
 
 - [ ] **Step 4: Run, expect PASS** (both tests; then full `./vendor/bin/pest` stays green).
 
@@ -1220,7 +1516,7 @@ composer stan
 ```
 Expected: all clean/PASS. Fix findings (Larastan may want return-type generics on the model relations: add `/** @return HasMany<Pledge, $this> */` style docblocks as it asks).
 
-- [ ] **Step 2: Changelog.** Under **Unreleased** in `CHANGELOG.md` add: "Rebuilt on Laravel 13 from laravel-starter-kit: Breeze auth, spatie roles, new schema, legacy importer."
+- [ ] **Step 2: Changelog.** Under **Unreleased** in `CHANGELOG.md` add: "Rebuilt on Laravel 13 from laravel-starter-kit: Fortify auth with passkeys, spatie roles, new schema, legacy importer."
 
 - [ ] **Step 3: Replace README.md** with a short description plus `composer setup`, `php artisan materialistic:import-legacy` and the `LEGACY_*` env vars.
 
@@ -1233,7 +1529,7 @@ git commit -m "📖 Update changelog and README for Laravel rebuild
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
 git push -u origin laravel-rebuild
-gh pr create --draft --title "Rebuild Materialistic on Laravel (foundation)" --body "Plan 1 of the Laravel rebuild: scaffold, Breeze, roles, schema, legacy importer. See docs/superpowers/plans/2026-12-18-laravel-foundation.md.
+gh pr create --draft --title "Rebuild Materialistic on Laravel (foundation)" --body "Plan 1 of the Laravel rebuild: scaffold, Fortify + passkeys, roles, schema, legacy importer. See docs/superpowers/plans/2026-12-18-laravel-foundation.md.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)"
 ```
