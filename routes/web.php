@@ -6,6 +6,7 @@ use App\Http\Controllers\DestroyPledgeController;
 use App\Http\Controllers\EditPledgeController;
 use App\Http\Controllers\ListPledgesController;
 use App\Http\Controllers\ShowAccountSettingsController;
+use App\Http\Controllers\ShowStatsController;
 use App\Http\Controllers\StoreCampaignController;
 use App\Http\Controllers\StorePledgeController;
 use App\Http\Controllers\ToggleReasonableController;
@@ -19,7 +20,8 @@ Route::get('/', function () {
 });
 
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::view('/dashboard', 'dashboard')->name('dashboard');
+    Route::get('/dashboard', ShowStatsController::class)->name('dashboard');
+    Route::get('/my/stats', ShowStatsController::class)->name('stats');
     Route::post('/preferences/reasonable', ToggleReasonableController::class)->name('preferences.reasonable');
     Route::get('/campaigns/create', CreateCampaignController::class)->name('campaigns.create');
     Route::post('/campaigns', StoreCampaignController::class)->name('campaigns.store');

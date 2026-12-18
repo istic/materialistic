@@ -12,6 +12,7 @@ export default defineConfig({
                 'resources/css/app.css',
                 'resources/js/app.js',
                 'resources/js/passkeys.js',
+                'resources/js/charts.js',
                 'resources/icons/apple-touch-icon.png',
                 'resources/icons/favicon-96x96.png',
                 'resources/icons/favicon.ico',
