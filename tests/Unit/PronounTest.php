@@ -2,7 +2,7 @@
 
 use App\Enums\Pronoun;
 
-it('returns grammatical forms', function () {
+test('it returns grammatical forms', function () {
     expect(Pronoun::Spivak->nominative())->toBe('ey')
         ->and(Pronoun::Female->objective())->toBe('her')
         ->and(Pronoun::None->label())->toBe('They')

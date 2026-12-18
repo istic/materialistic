@@ -7,7 +7,7 @@ use App\Models\Campaign;
 use App\Models\Pledge;
 use App\Models\User;
 
-it('relates users, pledges and campaigns with enum casts', function () {
+test('it relates users, pledges and campaigns with enum casts', function () {
     $user = User::factory()->create(['pronoun' => Pronoun::Spivak, 'home_currency' => 'GBP']);
     $campaign = Campaign::factory()->create(['status' => CampaignStatus::Live]);
     $pledge = Pledge::factory()->for($user)->for($campaign)->create(['delivered' => Delivered::Partially]);
@@ -18,7 +18,7 @@ it('relates users, pledges and campaigns with enum casts', function () {
         ->and($pledge->campaign->status)->toBe(CampaignStatus::Live);
 });
 
-it('logs entries against campaigns and pledges', function () {
+test('it logs entries against campaigns and pledges', function () {
     $pledge = Pledge::factory()->create();
     $pledge->logs()->create(['entry' => 'Shipped']);
     $pledge->campaign->logs()->create(['entry' => 'Funded']);
