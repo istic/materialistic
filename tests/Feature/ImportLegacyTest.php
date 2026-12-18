@@ -140,6 +140,25 @@ it('preserves legacy timestamps', function () {
         ->and(User::find(1)->updated_at->toDateTimeString())->toBe('2014-01-03 00:00:00');
 });
 
+it('refuses to run when a different account already holds a legacy user id', function () {
+    User::factory()->create(['id' => 1, 'email' => 'someone-else@example.test']);
+
+    $this->artisan('materialistic:import-legacy')->assertFailed();
+
+    expect(User::count())->toBe(1)
+        ->and(User::find(1)->email)->toBe('someone-else@example.test')
+        ->and(Campaign::count())->toBe(0);
+});
+
+it('leaves already imported users untouched on a re-run', function () {
+    $this->artisan('materialistic:import-legacy')->assertSuccessful();
+    User::find(2)->forceFill(['name' => 'Renamed by user'])->save();
+
+    $this->artisan('materialistic:import-legacy')->assertSuccessful();
+
+    expect(User::find(2)->name)->toBe('Renamed by user');
+});
+
 it('is idempotent', function () {
     $this->artisan('materialistic:import-legacy')->assertSuccessful();
     $this->artisan('materialistic:import-legacy')->assertSuccessful();

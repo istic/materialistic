@@ -81,6 +81,16 @@ Draft PR via `gh pr create --draft`.
 - `notification` and `vitality` are dropped as decided.
 - `currency_conversion` has about 400 daily rows: imported into `exchange_rates`.
 
+### Dry run result (2026-12-18, counts only)
+
+Real backup loaded into a scratch MariaDB 11.8 container and imported into a
+throwaway SQLite DB: 18 users, 811 campaigns, 384 pledges, 396 exchange rates
+(398 legacy rows; 2 share a date). `campaign_log` and `pledge_log` are empty.
+Text encoding is clean (0 mojibake, 37 genuine non-ASCII names). All 18 users
+have `hash:sha1:` hashes. The legacy data has **no admins**: grant the `admin`
+role by hand after import. The importer refuses to run if a different account
+already holds a legacy user ID, and never modifies already-imported users.
+
 ## Open items
 
 - Scrapers need live verification later.

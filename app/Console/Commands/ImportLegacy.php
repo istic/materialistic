@@ -27,6 +27,18 @@ class ImportLegacy extends Command
     {
         $old = DB::connection((string) $this->argument('connection'));
 
+        // Never overwrite a different account that already holds a legacy user's ID: pledges would
+        // attach to the wrong person and their email/roles would be replaced.
+        $legacyEmails = $old->table('user')->pluck('email', 'id');
+        $collisions = User::whereIn('id', $legacyEmails->keys()->all())->pluck('email', 'id')
+            ->filter(fn ($email, $id) => $email !== $legacyEmails[$id]);
+
+        if ($collisions->isNotEmpty()) {
+            $this->error('Refusing to import: these user IDs already belong to different accounts: '.$collisions->keys()->implode(', ').'.');
+
+            return self::FAILURE;
+        }
+
         // Trusted one-off import: legacy IDs and timestamps are written directly, bypassing $fillable.
         Model::unguarded(fn () => DB::transaction(function () use ($old) {
             $this->users($old);
@@ -47,9 +59,15 @@ class ImportLegacy extends Command
     private function users(ConnectionInterface $old): void
     {
         foreach ($old->table('user')->orderBy('id')->get() as $r) {
-            $user = User::firstOrNew(['id' => $r->id]);
-            $isNew = ! $user->exists;
+            // Already imported (the collision check above guarantees it is the same person): leave
+            // the account, its roles and any password they have since chosen untouched.
+            if (User::whereKey($r->id)->exists()) {
+                continue;
+            }
+
+            $user = new User;
             $user->forceFill([
+                'id' => $r->id,
                 'name' => $r->name ?? '',
                 'email' => $r->email,
                 'pronoun' => $r->pronoun ?: null,
@@ -58,11 +76,9 @@ class ImportLegacy extends Command
                 'created_at' => $r->created_stamp,
                 'updated_at' => $r->updated_stamp,
             ]);
-            if ($isNew) {
-                // A random modern password: the user signs in via legacy_password or resets.
-                $user->password = Hash::make(Str::random(40));
-                $user->legacy_password = str_starts_with((string) $r->password, LegacyPassword::PREFIX) ? $r->password : null;
-            }
+            // A random modern password: the user signs in via legacy_password or resets.
+            $user->password = Hash::make(Str::random(40));
+            $user->legacy_password = str_starts_with((string) $r->password, LegacyPassword::PREFIX) ? $r->password : null;
             $user->save();
             $user->syncRoles($r->is_admin ? Role::Admin->value : Role::User->value);
         }
