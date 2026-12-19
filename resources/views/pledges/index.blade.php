@@ -5,7 +5,7 @@
                 <a href="/my/projects?status={{ $key }}" class="nav-tabs-item" @if ($status === $key) aria-current="true" @endif><x-icon :name="$tab['icon']" /> {{ $tab['label'] }}</a>
             @endforeach
         </div>
-        <a href="{{ route('campaigns.create') }}">Add a campaign</a>
+        <a href="{{ route('campaigns.create') }}" class="btn btn-primary">Add a campaign</a>
     </div>
 
     @if ($rows->isEmpty())
