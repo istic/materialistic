@@ -7,7 +7,7 @@
     <title>{{ $title }} - {{ config('app.name') }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="min-h-screen bg-gray-100 flex items-center justify-center">
+<body class="min-h-screen bg-gray-100 flex flex-col items-center justify-center">
     <main class="w-full max-w-md bg-white shadow rounded p-6 space-y-4">
         <h1 class="text-xl font-semibold">{{ $title }}</h1>
         @if (session('status'))
@@ -20,5 +20,6 @@
         @endif
         {{ $slot }}
     </main>
+    @include('partials.footer')
 </body>
 </html>

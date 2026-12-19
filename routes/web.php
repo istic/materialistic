@@ -8,9 +8,12 @@ use App\Http\Controllers\ListPledgesController;
 use App\Http\Controllers\RedirectInFlightController;
 use App\Http\Controllers\ShowAccountSettingsController;
 use App\Http\Controllers\ShowCategoryBreakdownController;
+use App\Http\Controllers\ShowDocPageController;
+use App\Http\Controllers\ShowHomeController;
 use App\Http\Controllers\ShowLatenessController;
 use App\Http\Controllers\ShowMonthlyBreakdownController;
 use App\Http\Controllers\ShowStatsController;
+use App\Http\Controllers\ShowVersionController;
 use App\Http\Controllers\StoreCampaignController;
 use App\Http\Controllers\StorePledgeController;
 use App\Http\Controllers\ToggleReasonableController;
@@ -19,9 +22,9 @@ use App\Http\Controllers\UpdatePledgeController;
 use App\Http\Controllers\UpdatePledgeDeliveryController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
-});
+Route::get('/', ShowHomeController::class)->name('home');
+Route::get('/docs/{page}', ShowDocPageController::class)->where('page', 'about|colophon|cookies|terms')->name('docs.show');
+Route::get('/version', ShowVersionController::class)->name('version');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/dashboard', ShowStatsController::class)->name('dashboard');
@@ -45,7 +48,3 @@ Route::middleware(['auth', 'verified'])->group(function () {
 });
 
 Route::view('/account/passkeys', 'account.passkeys')->middleware(['auth', 'verified', 'password.confirm'])->name('account.passkeys');
-
-Route::get('/version', function () {
-    return response()->json(config('version'));
-})->name('version');
