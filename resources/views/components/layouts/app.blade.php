@@ -20,6 +20,9 @@
             <a href="{{ route('campaigns.create') }}" class="underline">Add a campaign</a>
             <a href="{{ route('account.settings') }}" class="underline">Settings</a>
             <a href="{{ route('account.passkeys') }}" class="underline">Passkeys</a>
+            @can('admin.access')
+                <a href="{{ route('admin.users.index') }}" class="underline">Admin</a>
+            @endcan
             <form method="POST" action="{{ route('preferences.reasonable') }}" class="ml-auto">
                 @csrf
                 <button class="underline" title="Click to toggle">

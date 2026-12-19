@@ -1,5 +1,8 @@
 <?php
 
+use App\Http\Controllers\Admin\GrantAdminController;
+use App\Http\Controllers\Admin\ListUsersController;
+use App\Http\Controllers\Admin\RevokeAdminController;
 use App\Http\Controllers\CreateCampaignController;
 use App\Http\Controllers\CreatePledgeController;
 use App\Http\Controllers\DestroyPledgeController;
@@ -45,6 +48,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/my/projects', ListPledgesController::class)->name('pledges.index');
     Route::get('/account/settings', ShowAccountSettingsController::class)->name('account.settings');
     Route::put('/account/settings', UpdateAccountSettingsController::class)->name('account.settings.update');
+});
+
+Route::middleware(['auth', 'verified', 'can:admin.access'])->prefix('admin')->group(function () {
+    Route::get('/users', ListUsersController::class)->name('admin.users.index');
+    Route::post('/users/{user}/admin', GrantAdminController::class)->name('admin.users.grant');
+    Route::delete('/users/{user}/admin', RevokeAdminController::class)->name('admin.users.revoke');
 });
 
 Route::view('/account/passkeys', 'account.passkeys')->middleware(['auth', 'verified', 'password.confirm'])->name('account.passkeys');
