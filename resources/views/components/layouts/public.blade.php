@@ -10,19 +10,20 @@
     @include('partials.matomo')
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="min-h-screen bg-gray-100">
-    <nav class="bg-gray-900 text-white">
-        <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap gap-4 items-center text-sm">
-            <a href="{{ route('home') }}" class="font-semibold">{{ config('app.name') }}</a>
-            <a href="{{ route('docs.show', 'about') }}" class="underline">About</a>
-            <a href="{{ route('docs.show', 'terms') }}" class="underline">Terms &amp; Privacy</a>
-            <a href="{{ route('docs.show', 'cookies') }}" class="underline">Cookies</a>
-            <a href="{{ route('docs.show', 'colophon') }}" class="underline">Colophon</a>
+<body class="min-h-screen pt-[70px]">
+    <nav class="fixed inset-x-0 top-0 z-10 border-b border-brand-dark bg-brand font-display text-white">
+        <div class="mx-auto flex max-w-5xl flex-wrap items-center gap-x-1 px-4 py-1 text-base">
+            <x-logo :href="route('home')" />
+            <a href="{{ route('home') }}" class="rounded px-3 py-2 text-white hover:bg-brand-dark/40">{{ config('app.name') }}</a>
+            <a href="{{ route('docs.show', 'about') }}" class="rounded px-3 py-2 text-white hover:bg-brand-dark/40">About</a>
+            <a href="{{ route('docs.show', 'terms') }}" class="rounded px-3 py-2 text-white hover:bg-brand-dark/40">Terms &amp; Privacy</a>
+            <a href="{{ route('docs.show', 'cookies') }}" class="rounded px-3 py-2 text-white hover:bg-brand-dark/40">Cookies</a>
+            <a href="{{ route('docs.show', 'colophon') }}" class="rounded px-3 py-2 text-white hover:bg-brand-dark/40">Colophon</a>
             @auth
-                <a href="{{ route('dashboard') }}" class="ml-auto underline">Dashboard</a>
+                <a href="{{ route('dashboard') }}" class="ml-auto rounded px-3 py-2 text-white hover:bg-brand-dark/40">Dashboard</a>
             @else
-                <a href="{{ route('login') }}" class="ml-auto underline">Sign in</a>
-                <a href="{{ route('register') }}" class="underline">Register</a>
+                <a href="{{ route('login') }}" class="ml-auto rounded px-3 py-2 text-white hover:bg-brand-dark/40">Sign in</a>
+                <a href="{{ route('register') }}" class="rounded px-3 py-2 text-white hover:bg-brand-dark/40">Register</a>
             @endauth
         </div>
     </nav>

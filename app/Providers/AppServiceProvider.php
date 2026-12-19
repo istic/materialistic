@@ -3,8 +3,10 @@
 namespace App\Providers;
 
 use App\Services\CurrencyConversionService;
+use App\View\Composers\NavigationComposer;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Middleware\TrustProxies;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -23,6 +25,8 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Model::preventLazyLoading(! app()->isProduction());
+
+        View::composer('components.layouts.app', NavigationComposer::class);
 
         // Behind a reverse proxy or tunnel the app only sees plain HTTP; trust the proxy's
         // X-Forwarded-* headers so generated URLs and cookies use the public https origin.

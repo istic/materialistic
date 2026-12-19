@@ -46,15 +46,20 @@ test('it has exactly the original seven navigation items on app pages', function
     $admin = User::factory()->create()->assignRole('admin');
 
     $html = be($admin)->get('/my/by-month')->assertOk()
-        ->assertSee('href="'.url('/my/stats').'" class="font-semibold">'.e(config('app.name')).'</a>', false)
         ->assertSeeInOrder([
-            'href="'.url('/my/stats').'" class="underline">Stats</a>',
-            'href="'.url('/my/projects').'" class="underline">Campaigns</a>',
-            'href="'.url('/my/by-category').'" class="underline">By Category</a>',
-            'href="'.url('/my/by-month').'" class="underline">Monthly Spend</a>',
-            'href="'.url('/my/by-lateness').'" class="underline">Lateness</a>',
-            'Deadlines: Original',
-            'href="'.url('/profile').'" class="underline">Profile</a>',
+            'href="'.url('/my/stats').'"',
+            'Stats</a>',
+            'href="'.url('/my/projects').'"',
+            'Campaigns</a>',
+            'href="'.url('/my/by-category').'"',
+            'By Category</a>',
+            'href="'.url('/my/by-month').'"',
+            'Monthly Spend</a>',
+            'href="'.url('/my/by-lateness').'"',
+            'Lateness</a>',
+            'Using original times',
+            'href="'.url('/profile').'"',
+            'Profile</a>',
         ], false)
         ->assertDontSee('In flight')
         ->assertDontSee('Add a campaign')

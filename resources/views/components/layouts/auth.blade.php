@@ -7,8 +7,14 @@
     <title>{{ $title }} - {{ config('app.name') }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="min-h-screen bg-gray-100 flex flex-col items-center justify-center">
-    <main class="w-full max-w-md bg-white shadow rounded p-6 space-y-4">
+<body class="min-h-screen pt-[70px]">
+    <nav class="fixed inset-x-0 top-0 z-10 border-b border-brand-dark bg-brand font-display text-white">
+        <div class="mx-auto flex max-w-5xl flex-wrap items-center gap-x-1 px-4 py-1 text-base">
+            <x-logo :href="route('home')" />
+            <a href="{{ route('home') }}" class="rounded px-3 py-2 text-white hover:bg-brand-dark/40">{{ config('app.name') }}</a>
+        </div>
+    </nav>
+    <main class="mx-auto mt-4 w-full max-w-md space-y-4 rounded bg-white p-6 shadow">
         <h1 class="text-xl font-semibold">{{ $title }}</h1>
         @if (session('status'))
             <p class="text-green-700 text-sm">{{ session('status') }}</p>

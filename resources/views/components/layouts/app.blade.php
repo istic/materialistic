@@ -7,22 +7,18 @@
     <title>{{ $title }} - {{ config('app.name') }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="min-h-screen bg-gray-100">
-    <nav class="bg-gray-900 text-white">
-        <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap gap-4 items-center text-sm">
-            <a href="{{ route('stats') }}" class="font-semibold">{{ config('app.name') }}</a>
-            <a href="{{ route('stats') }}" class="underline">Stats</a>
-            <a href="{{ route('pledges.index') }}" class="underline">Campaigns</a>
-            <a href="{{ route('breakdown.category') }}" class="underline">By Category</a>
-            <a href="{{ route('breakdown.month') }}" class="underline">Monthly Spend</a>
-            <a href="{{ route('breakdown.lateness') }}" class="underline">Lateness</a>
+<body class="min-h-screen pt-[70px]">
+    <nav class="fixed inset-x-0 top-0 z-10 border-b border-brand-dark bg-brand font-display text-white">
+        <div class="mx-auto flex max-w-5xl flex-wrap items-center gap-x-1 px-4 py-1 text-base">
+            <x-logo :href="route('stats')" />
+            @foreach ($navSections as $item)
+                <a href="{{ $item['url'] }}" @class(['rounded px-3 py-2 text-white hover:bg-brand-dark/40', 'bg-brand-dark/60' => $item['current']]) @if ($item['current']) aria-current="page" @endif><x-icon :name="$item['icon']" /> {{ $item['label'] }}</a>
+            @endforeach
             <form method="POST" action="{{ route('preferences.reasonable') }}" class="ml-auto">
                 @csrf
-                <button class="underline" title="Click to toggle">
-                    Deadlines: {{ session('reasonable_mode', false) ? 'Reasonable' : 'Original' }}
-                </button>
+                <button class="cursor-pointer rounded px-3 py-2 text-white hover:bg-brand-dark/40" title="Click to toggle"><x-icon name="time" /> {{ $navToggleLabel }}</button>
             </form>
-            <a href="{{ route('profile') }}" class="underline">Profile</a>
+            <a href="{{ $navProfile['url'] }}" @class(['rounded px-3 py-2 text-white hover:bg-brand-dark/40', 'bg-brand-dark/60' => $navProfile['current']]) @if ($navProfile['current']) aria-current="page" @endif><x-icon :name="$navProfile['icon']" /> {{ $navProfile['label'] }}</a>
         </div>
     </nav>
     <main class="max-w-5xl mx-auto p-4 space-y-4">
