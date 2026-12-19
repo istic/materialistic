@@ -10,6 +10,9 @@ The kit has no tagged releases yet, so earlier entries are grouped by date.
 
 ### Added
 
+- Add-campaign helpers: URL prefill, canonical campaign URLs, `site` derived
+  from the URL, and a browser bookmarklet (server-side scrapers are not
+  included: the sites block them).
 - Dashboards: stats summary, by category, by month, by lateness (Chart.js),
   valued in the user's home currency; `/dashboard` is now the stats page.
 - Currency conversion service with a daily `rates:fetch` job (Open Exchange

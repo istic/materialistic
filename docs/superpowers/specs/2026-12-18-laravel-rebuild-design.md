@@ -18,8 +18,9 @@ Rebuild the bitrotted CodeIgniter 3 app (crowdfunding backer's tracker) on
   Passkeys use Fortify's built-in support and the `@laravel/passkeys` JS client;
   2FA and profile/password-update UI are off for now.
 - **Data:** existing MySQL data is imported; the new schema is idiomatic Laravel.
-- **Scrapers:** ported behind an interface, tested with faked HTTP; live
-  verification against current sites is deferred. Manual entry always works.
+- **Adding campaigns:** manual form with URL prefill and a browser bookmarklet;
+  server-side scraping dropped (sites block automated requests with Cloudflare
+  challenges; see plan 5).
 - **Features kept:** currency conversion, admin role, pronouns.
   **Dropped:** in-app notifications (table, model, UI).
 - **Mail:** Laravel mail config replaces the Postmark library.
@@ -61,7 +62,7 @@ and if that is impossible, mark the user for forced password reset.
 ## Testing and quality
 
 Pest feature tests: auth, roles/policies, pledge CRUD and ownership, dashboards,
-importer (fixture legacy DB), scrapers (`Http::fake()` + fixtures), currency.
+importer (fixture legacy DB), campaign URL analysis and bookmarklet, currency.
 Pint, Larastan and Biome stay green. CHANGELOG updated under Unreleased.
 Draft PR via `gh pr create --draft`.
 
@@ -93,4 +94,5 @@ already holds a legacy user ID, and never modifies already-imported users.
 
 ## Open items
 
-- Scrapers need live verification later.
+- Adding campaigns: server-side scraping dropped (see plan 5); the bookmarklet
+  needs trying in a real browser.
