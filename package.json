@@ -20,6 +20,8 @@
         "vite": "^8.3.8"
     },
     "dependencies": {
+        "@fontsource/comfortaa": "^5.3.1",
+        "@fontsource/josefin-sans": "^5.3.1",
         "@istic-co/otel-browser-errors": "^0.3.0",
         "@laravel/passkeys": "^0.4.1",
         "chart.js": "^4.6.3"
