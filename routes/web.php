@@ -10,20 +10,21 @@ use App\Http\Controllers\EditPledgeController;
 use App\Http\Controllers\EditPledgeDeliveryController;
 use App\Http\Controllers\ListPledgesController;
 use App\Http\Controllers\RedirectInFlightController;
-use App\Http\Controllers\ShowAccountSettingsController;
 use App\Http\Controllers\ShowCategoryBreakdownController;
 use App\Http\Controllers\ShowDocPageController;
 use App\Http\Controllers\ShowHomeController;
 use App\Http\Controllers\ShowLatenessController;
 use App\Http\Controllers\ShowMonthlyBreakdownController;
+use App\Http\Controllers\ShowProfileController;
 use App\Http\Controllers\ShowStatsController;
 use App\Http\Controllers\ShowVersionController;
 use App\Http\Controllers\StoreCampaignController;
 use App\Http\Controllers\StorePledgeController;
 use App\Http\Controllers\ToggleReasonableController;
-use App\Http\Controllers\UpdateAccountSettingsController;
+use App\Http\Controllers\UpdatePasswordController;
 use App\Http\Controllers\UpdatePledgeController;
 use App\Http\Controllers\UpdatePledgeDeliveryController;
+use App\Http\Controllers\UpdateProfileController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', ShowHomeController::class)->name('home');
@@ -48,9 +49,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/pledges/{pledge}/delivery', EditPledgeDeliveryController::class)->name('pledges.delivery.edit');
     Route::patch('/pledges/{pledge}/delivery', UpdatePledgeDeliveryController::class)->name('pledges.delivery');
     Route::get('/my/projects', ListPledgesController::class)->name('pledges.index');
-    Route::get('/account/settings', ShowAccountSettingsController::class)->name('account.settings');
-    Route::put('/account/settings', UpdateAccountSettingsController::class)->name('account.settings.update');
+    Route::get('/profile', ShowProfileController::class)->name('profile');
+    Route::put('/profile', UpdateProfileController::class)->name('profile.update');
+    Route::put('/profile/password', UpdatePasswordController::class)->name('profile.password');
 });
+
+Route::redirect('/account/settings', '/profile', 301);
 
 Route::middleware(['auth', 'verified', 'can:admin.access'])->prefix('admin')->group(function () {
     Route::get('/users', ListUsersController::class)->name('admin.users.index');

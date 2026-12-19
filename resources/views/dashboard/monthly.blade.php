@@ -1,6 +1,6 @@
-<x-layouts.app title="By month">
+<x-layouts.app title="Monthly Spend">
     @unless ($hasHomeCurrency)
-        <p class="text-sm">Set your home currency in <a href="{{ route('account.settings') }}" class="underline">Settings</a>; values are shown in USD.</p>
+        <p class="text-sm">Set your home currency in your <a href="{{ route('profile') }}" class="underline">Profile</a>; values are shown in USD.</p>
     @endunless
     @if ($breakdown['unconverted'] > 0)
         <p class="text-sm">{{ $breakdown['unconverted'] }} pledge(s) could not be converted to {{ $home }} (no exchange rate) and are left out of the chart.</p>

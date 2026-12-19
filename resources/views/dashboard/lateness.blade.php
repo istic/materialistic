@@ -1,6 +1,6 @@
-<x-layouts.app title="By lateness">
+<x-layouts.app title="Lateness">
     @unless ($hasHomeCurrency)
-        <p class="text-sm">Set your home currency in <a href="{{ route('account.settings') }}" class="underline">Settings</a>; values are shown in USD.</p>
+        <p class="text-sm">Set your home currency in your <a href="{{ route('profile') }}" class="underline">Profile</a>; values are shown in USD.</p>
     @endunless
     @if ($lateness['unconverted'] > 0)
         <p class="text-sm">{{ $lateness['unconverted'] }} pledge(s) could not be converted to {{ $home }} (no exchange rate); they are listed below but not plotted.</p>

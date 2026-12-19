@@ -18,6 +18,6 @@
         <input name="name" placeholder="Passkey name (e.g. Laptop)" required class="flex-1 border rounded p-2">
         <button class="rounded bg-gray-900 text-white px-3">Add a passkey</button>
     </form>
-    <p><a href="{{ route('dashboard') }}" class="underline text-sm">Back</a></p>
+    <p><a href="{{ route('profile') }}" class="underline text-sm">Back to your profile</a></p>
     @vite('resources/js/passkeys.js')
 </x-layouts.auth>

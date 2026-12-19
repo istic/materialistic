@@ -177,13 +177,14 @@ test('it runs the list in a constant number of queries however many users there 
         ->and($large)->toBe($small);
 });
 
-test('it shows the Admin nav link only to admins', function () {
+test('it shows the Admin link on the profile page only to admins', function () {
     seed(RoleSeeder::class);
     $admin = User::factory()->create()->assignRole('admin');
     $user = User::factory()->create()->assignRole('user');
 
-    be($admin)->get('/campaigns/create')->assertOk()->assertSee('href="'.url('/admin/users').'"', false);
-    be($user)->get('/campaigns/create')->assertOk()->assertDontSee('href="'.url('/admin/users').'"', false);
+    be($admin)->get('/profile')->assertOk()->assertSee('href="'.url('/admin/users').'"', false);
+    be($user)->get('/profile')->assertOk()->assertDontSee('href="'.url('/admin/users').'"', false);
+    be($admin)->get('/campaigns/create')->assertOk()->assertDontSee('href="'.url('/admin/users').'"', false);
 });
 
 test('it logs role changes with ids only', function () {

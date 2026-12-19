@@ -1,4 +1,4 @@
-<x-layouts.app title="My pledges">
+<x-layouts.app title="Campaigns">
     <div class="flex flex-wrap gap-4 text-sm">
         @foreach ($tabs as $key => $label)
             <a href="/my/projects?status={{ $key }}" class="{{ $status === $key ? 'font-semibold' : 'underline' }}">{{ $label }}</a>

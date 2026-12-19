@@ -5,10 +5,10 @@ use App\Models\User;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 
-test('it shows the bookmarklet link on the settings page', function () {
+test('it shows the bookmarklet link on the profile page', function () {
     actingAs(User::factory()->create());
 
-    get('/account/settings')
+    get('/profile')
         ->assertOk()
         ->assertSee('drag this to your bookmarks bar', false)
         ->assertSee('Add to Materialistic')
@@ -19,7 +19,7 @@ test('it shows the bookmarklet link on the settings page', function () {
 test('it renders a bookmarklet href that a browser decodes to exactly the intended script', function () {
     actingAs(User::factory()->create());
 
-    $html = get('/account/settings')->assertOk()->getContent();
+    $html = get('/profile')->assertOk()->getContent();
 
     preg_match('/<a href="(javascript:[^"]*)" class="[^"]*" id="bookmarklet">/', (string) $html, $matches);
 
@@ -37,8 +37,8 @@ test('it renders a bookmarklet href that a browser decodes to exactly the intend
 });
 
 test('it keeps guests and unverified users away from the bookmarklet', function () {
-    get('/account/settings')->assertRedirect('/login');
+    get('/profile')->assertRedirect('/login');
 
     actingAs(User::factory()->unverified()->create());
-    get('/account/settings')->assertRedirect('/email/verify');
+    get('/profile')->assertRedirect('/email/verify');
 });

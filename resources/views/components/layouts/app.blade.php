@@ -10,29 +10,19 @@
 <body class="min-h-screen bg-gray-100">
     <nav class="bg-gray-900 text-white">
         <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap gap-4 items-center text-sm">
-            <a href="{{ route('dashboard') }}" class="font-semibold">{{ config('app.name') }}</a>
-            <a href="/my/projects" class="underline">My pledges</a>
+            <a href="{{ route('stats') }}" class="font-semibold">{{ config('app.name') }}</a>
             <a href="{{ route('stats') }}" class="underline">Stats</a>
-            <a href="{{ route('breakdown.category') }}" class="underline">By category</a>
-            <a href="{{ route('breakdown.month') }}" class="underline">By month</a>
-            <a href="{{ route('breakdown.lateness') }}" class="underline">By lateness</a>
-            <a href="{{ route('in-flight') }}" class="underline">In flight</a>
-            <a href="{{ route('campaigns.create') }}" class="underline">Add a campaign</a>
-            <a href="{{ route('account.settings') }}" class="underline">Settings</a>
-            <a href="{{ route('account.passkeys') }}" class="underline">Passkeys</a>
-            @can('admin.access')
-                <a href="{{ route('admin.users.index') }}" class="underline">Admin</a>
-            @endcan
+            <a href="{{ route('pledges.index') }}" class="underline">Campaigns</a>
+            <a href="{{ route('breakdown.category') }}" class="underline">By Category</a>
+            <a href="{{ route('breakdown.month') }}" class="underline">Monthly Spend</a>
+            <a href="{{ route('breakdown.lateness') }}" class="underline">Lateness</a>
             <form method="POST" action="{{ route('preferences.reasonable') }}" class="ml-auto">
                 @csrf
                 <button class="underline" title="Click to toggle">
                     Deadlines: {{ session('reasonable_mode', false) ? 'Reasonable' : 'Original' }}
                 </button>
             </form>
-            <form method="POST" action="{{ route('logout') }}">
-                @csrf
-                <button class="underline">Log out</button>
-            </form>
+            <a href="{{ route('profile') }}" class="underline">Profile</a>
         </div>
     </nav>
     <main class="max-w-5xl mx-auto p-4 space-y-4">
