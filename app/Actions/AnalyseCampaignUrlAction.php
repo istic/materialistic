@@ -46,14 +46,19 @@ class AnalyseCampaignUrlAction
 
         $known = self::SITES[str_starts_with($host, 'www.') ? substr($host, 4) : $host] ?? null;
 
+        $query = isset($parts['query']) && $parts['query'] !== '' ? '?'.$parts['query'] : '';
+
         if ($known !== null && ($known['prefix'] === null || ($segments[0] ?? null) === $known['prefix'])) {
             $segments = array_slice($segments, 0, $known['segments']);
+            // Known sites identify a campaign by path alone; tracking parameters are noise.
+            // Anywhere else the query may be the identity (campaign.php?id=1), so it stays.
+            $query = '';
         }
 
         $slug = end($segments) ?: '';
 
         return [
-            'url' => $scheme.'://'.$host.$port.($segments === [] ? '' : '/'.implode('/', $segments)),
+            'url' => $scheme.'://'.$host.$port.($segments === [] ? '' : '/'.implode('/', $segments)).$query,
             'site' => $known['site'] ?? 'manual',
             'name' => Str::of($slug)->replace(['-', '_'], ' ')->title()->toString(),
         ];

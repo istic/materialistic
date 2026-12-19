@@ -43,6 +43,16 @@ Funding target, currency (unless a home currency is set), status, category,
 country and creator are entered by hand. The old reward picker is gone: it
 needed scraping.
 
+The **end date is required** (the start date is optional). The scrapers used to
+fill both in, and without an end date a campaign is always valued at today's rate
+and is skipped by Monthly Spend and Lateness. Anyone with a pledge on a campaign,
+and admins, can correct the dates afterwards from "Edit campaign dates" on the
+pledge edit page (`/campaigns/{id}/edit`, `CampaignPolicy`). Campaigns are shared,
+so a change applies to everyone who backed it.
+
+A URL on an unknown site keeps its query string (`campaign.php?id=1` and `?id=2`
+are different campaigns); on a known site tracking parameters are dropped.
+
 ## Security rules
 
 - Nothing user-supplied is fetched server-side.

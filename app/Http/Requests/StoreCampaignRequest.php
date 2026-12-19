@@ -34,6 +34,8 @@ class StoreCampaignRequest extends FormRequest
             'currency' => ['required', 'string', 'size:3'],
             'category' => ['required', 'string', 'max:63'],
             'country' => ['required', 'string', 'size:2'],
+            'date_start' => ['nullable', 'date', 'before_or_equal:date_end'],
+            'date_end' => ['required', 'date'],
         ];
     }
 }

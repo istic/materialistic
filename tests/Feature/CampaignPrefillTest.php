@@ -90,6 +90,7 @@ test('it stores a kickstarter campaign with its canonical url and derived site',
         'category' => 'Games',
         'country' => 'US',
         'photo' => 'https://img.example.test/a.jpg',
+        'date_end' => '2025-06-30',
     ])->assertRedirect();
 
     $campaign = Campaign::firstOrFail();
@@ -112,6 +113,7 @@ test('it reuses the campaign when the same url comes back with a different query
         'currency' => 'USD',
         'category' => 'Games',
         'country' => 'US',
+        'date_end' => '2025-06-30',
     ])->assertRedirect('/pledges/create?campaign='.$existing->id);
 
     expect(Campaign::count())->toBe(1);
@@ -129,6 +131,7 @@ test('it stores an unknown host with site manual', function () {
         'currency' => 'GBP',
         'category' => 'Games',
         'country' => 'GB',
+        'date_end' => '2025-06-30',
     ])->assertRedirect();
 
     $campaign = Campaign::firstOrFail();
@@ -150,6 +153,7 @@ test('it ignores a smuggled site field', function () {
         'currency' => 'USD',
         'category' => 'Games',
         'country' => 'US',
+        'date_end' => '2025-06-30',
     ])->assertRedirect();
 
     expect(Campaign::firstOrFail()->site)->toBe('kickstarter');
@@ -187,6 +191,7 @@ test('it refuses a non-http photo url', function () {
         'currency' => 'USD',
         'category' => 'Games',
         'country' => 'US',
+        'date_end' => '2025-06-30',
     ])->assertSessionHasErrors('photo');
 
     expect(Campaign::count())->toBe(0);

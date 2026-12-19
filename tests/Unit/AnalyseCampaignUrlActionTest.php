@@ -51,13 +51,25 @@ test('it lowercases the host and scheme and treats www and apex alike', function
 });
 
 test('it removes a trailing slash from an unknown host and uses the last segment as the name', function () {
-    $result = (new AnalyseCampaignUrlAction)->execute('https://Example.test/games/cool-game/?utm=1');
+    $result = (new AnalyseCampaignUrlAction)->execute('https://Example.test/games/cool-game/#top');
 
     expect($result)->toBe([
         'url' => 'https://example.test/games/cool-game',
         'site' => 'manual',
         'name' => 'Cool Game',
     ]);
+});
+
+test('it keeps the query string on an unknown host, where it may identify the campaign', function () {
+    $result = (new AnalyseCampaignUrlAction)->execute('https://Example.test/campaign.php?id=2&x=1#top');
+
+    expect($result['url'])->toBe('https://example.test/campaign.php?id=2&x=1');
+});
+
+test('it still drops tracking parameters on a known site', function () {
+    $result = (new AnalyseCampaignUrlAction)->execute('https://www.kickstarter.com/projects/a/b-c?ref=x');
+
+    expect($result['url'])->toBe('https://www.kickstarter.com/projects/a/b-c');
 });
 
 test('it gives an empty name when there is no path', function () {

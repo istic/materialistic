@@ -10,6 +10,10 @@ The kit has no tagged releases yet, so earlier entries are grouped by date.
 
 ### Fixed
 
+- Review findings: new campaigns now require an end date (editable afterwards from the
+  pledge edit page), so they get end-date rates and appear on Monthly Spend and
+  Lateness; unknown-site URLs keep their query string so different campaigns are no
+  longer merged; `?campaign[]=` on the pledge form is a 404, not a 500.
 - The favicon and app icons were the starter kit's purple placeholder circle; they are now
   the gift glyph on the brand red (`resources/branding`).
 - The logo and the Kickstarter / Indiegogo / Fig icons returned 404 on staging: the

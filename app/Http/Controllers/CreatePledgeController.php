@@ -12,7 +12,11 @@ class CreatePledgeController
 {
     public function __invoke(Request $request): View
     {
-        $campaign = Campaign::findOrFail($request->query('campaign'));
+        // ?campaign[]=1 arrives as an array, which findOrFail would treat as a list of ids.
+        $id = $request->query('campaign');
+        abort_unless(is_string($id) && ctype_digit($id), 404);
+
+        $campaign = Campaign::findOrFail($id);
 
         return view('pledges.create', [
             'campaign' => $campaign,

@@ -30,6 +30,14 @@ test('it 404s the pledge form for an unknown campaign', function () {
     get('/pledges/create')->assertNotFound();
 });
 
+test('it 404s the pledge form when the campaign parameter is not a single id', function () {
+    $campaigns = Campaign::factory()->count(2)->create();
+    actingAs(User::factory()->create());
+
+    get('/pledges/create?campaign[]='.$campaigns[0]->id.'&campaign[]='.$campaigns[1]->id)->assertNotFound();
+    get('/pledges/create?campaign=abc')->assertNotFound();
+});
+
 test('it stores a pledge for the signed in user', function () {
     $user = User::factory()->create();
     $campaign = Campaign::factory()->create();
