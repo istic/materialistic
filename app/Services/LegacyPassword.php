@@ -15,14 +15,18 @@ class LegacyPassword
         $key = config('services.legacy.encryption_key');
         $user = User::where('email', $email)->whereNotNull('legacy_password')->first();
 
-        if ($user === null || $key === null || $key === '') {
+        // null = not configured: check nothing. The old app salted with encryption_key, but hashes
+        // made while it was empty are plain sha1(password), so try the key first, then no salt.
+        if ($user === null || $key === null) {
             return;
         }
 
-        $expected = self::PREFIX.sha1($key.$password);
+        foreach (array_unique([$key, '']) as $salt) {
+            if (hash_equals($user->legacy_password, self::PREFIX.sha1($salt.$password))) {
+                $user->forceFill(['password' => Hash::make($password), 'legacy_password' => null])->save();
 
-        if (hash_equals($user->legacy_password, $expected)) {
-            $user->forceFill(['password' => Hash::make($password), 'legacy_password' => null])->save();
+                return;
+            }
         }
     }
 }

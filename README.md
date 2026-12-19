@@ -19,7 +19,10 @@ php artisan serve         # passkeys need localhost or HTTPS, and APP_URL to mat
 
 1. Load the old dump into any MariaDB/MySQL database.
 2. Set `LEGACY_DB_*` (connection) in `.env`, and `LEGACY_ENCRYPTION_KEY` to the
-   old app's `encryption_key` so old `hash:sha1:` passwords keep working.
+   old app's `encryption_key` so old `hash:sha1:` passwords keep working. If the old
+   app had no key (an empty `encryption_key`, so plain `sha1(password)`), set it to an
+   empty value (`LEGACY_ENCRYPTION_KEY=`); leave the variable out entirely to disable
+   legacy password checks.
 3. `php artisan migrate && php artisan db:seed --class=RoleSeeder`
 4. `php artisan materialistic:import-legacy`
 
