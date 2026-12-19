@@ -127,7 +127,7 @@ test('it shows a site image for kickstarter and a badge for manual campaigns', f
     actingAs($user);
 
     get('/my/projects')->assertOk()
-        ->assertSee('images/sites/kickstarter.png', false)
+        ->assertSee('build/assets/kickstarter-', false)
         ->assertDontSee('data-site-badge', false);
 
     Pledge::factory()->for($user)->for(Campaign::factory()->create(['name' => 'Bravo Game', 'site' => 'manual']))->create();
@@ -135,7 +135,7 @@ test('it shows a site image for kickstarter and a badge for manual campaigns', f
     get('/my/projects')->assertOk()
         ->assertSee('data-site-badge', false)
         ->assertSee('>manual</span>', false)
-        ->assertDontSee('images/sites/manual', false);
+        ->assertDontSee('build/assets/manual-', false);
 });
 
 test('it only links http campaign urls', function () {

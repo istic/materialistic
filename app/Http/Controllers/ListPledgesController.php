@@ -7,6 +7,7 @@ use App\Http\Requests\ListPledgesRequest;
 use App\Models\Pledge;
 use App\Services\CurrencyConversionService;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\Vite;
 
 class ListPledgesController
 {
@@ -41,7 +42,9 @@ class ListPledgesController
                     'name' => $campaign->name,
                     'url' => preg_match('#^https?://#i', (string) $campaign->url) ? $campaign->url : null,
                     'site' => $campaign->site,
-                    'icon' => in_array($campaign->site, self::SITE_ICONS, true) ? "images/sites/{$campaign->site}.png" : null,
+                    'icon' => in_array($campaign->site, self::SITE_ICONS, true)
+                        ? Vite::asset("resources/images/sites/{$campaign->site}.png")
+                        : null,
                     'status' => $pledge->status($reasonable)->label(),
                     'concluded' => $campaign->date_end?->toDateString() ?? '-',
                     'deadline' => $pledge->deadline($reasonable)?->toDateString() ?? '-',

@@ -39,6 +39,30 @@ Component classes: `.btn` with `.btn-xs`, `.btn-primary` (brand red), `.btn-succ
 3. Add the name to `Icon::NAMES` in `app/View/Components/Icon.php` (unknown names throw, so typos fail in tests).
 4. Use `<x-icon name="<name>" />`. Icons are decorative (`aria-hidden="true"`) and must sit next to a text label.
 
+## Static images: use Vite, not `public/`
+
+**Do not put image files under `public/`.** The deploy copies only
+`public/build/assets` out of the container onto the host directory the web server
+(firth) serves (`docker compose cp app:/var/www/html/public/build/assets ...` in
+`.github/workflows/ci.yml`). Anything else in `public/` exists only inside the
+container, so it answers 404 on staging and production while working locally.
+That is how the logo and the site icons went missing after the first staging
+deploy.
+
+So images live in `resources/images/` and are listed as inputs in `vite.config.js`
+(as the favicons in `resources/icons/` already were). Vite emits them as
+`public/build/assets/<name>-<hash>.png`, and views and controllers get the URL
+from `Vite::asset('resources/images/<file>')`; never `asset('images/...')`.
+To add one: put the file in `resources/images/`, add it to the `input` list in
+`vite.config.js`, and reference it with `Vite::asset()`. The favicon, SVG icon and
+apple-touch icon links are in `partials/head-icons.blade.php`, included by all
+three layouts.
+
+`tests/Feature/StaticAssetsTest.php` fails if anything other than `build/`,
+`index.php`, `robots.txt` or `.htaccess` appears under `public/`. User uploads (none
+yet) would be a different case and would need `storage:link` plus a shared volume
+on the host, which is an infrastructure change.
+
 ## Navigation
 
 `App\View\Composers\NavigationComposer` (registered for `components.layouts.app`) prepares the item list, which item is current

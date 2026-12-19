@@ -28,7 +28,7 @@
                     <tr>
                         <td class="p-2">
                             @if ($row['icon'])
-                                <img src="{{ asset($row['icon']) }}" alt="{{ $row['site'] }}" title="{{ $row['site'] }}" class="h-5 w-5">
+                                <img src="{{ $row['icon'] }}" alt="{{ $row['site'] }}" title="{{ $row['site'] }}" class="h-5 w-5">
                             @else
                                 <span data-site-badge class="rounded bg-gray-200 px-1 text-xs">{{ $row['site'] }}</span>
                             @endif

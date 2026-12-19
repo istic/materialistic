@@ -8,6 +8,13 @@ The kit has no tagged releases yet, so earlier entries are grouped by date.
 
 ## Unreleased
 
+### Fixed
+
+- The logo and the Kickstarter / Indiegogo / Fig icons returned 404 on staging: the
+  deploy only ships `public/build/assets`, so images now go through Vite
+  (`resources/images`, `Vite::asset()`). The favicon links are also on the app and
+  auth layouts now, not just the public one.
+
 ### Changed
 
 - Restored the original look: red navbar with the gift-box logo, Glyphicons, Josefin Sans/Comfortaa (self-hosted),

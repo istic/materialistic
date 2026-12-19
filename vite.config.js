@@ -13,6 +13,11 @@ export default defineConfig({
                 'resources/js/passkeys.js',
                 'resources/js/charts.js',
                 'resources/js/bookmarklet.js',
+                // Static images go through Vite: the deploy only ships public/build/assets.
+                'resources/images/gift-icon.png',
+                'resources/images/sites/kickstarter.png',
+                'resources/images/sites/indiegogo.png',
+                'resources/images/sites/fig.png',
                 'resources/icons/apple-touch-icon.png',
                 'resources/icons/favicon-96x96.png',
                 'resources/icons/favicon.ico',

@@ -46,7 +46,7 @@ test('it shows the gift-box logo linking to the stats page on app pages', functi
     Pledge::factory()->for($user)->create();
 
     be($user)->get('/my/stats')->assertOk()
-        ->assertSee('src="'.url('/images/gift-icon.png').'"', false)
+        ->assertSee('src="'.url('/build/assets/gift-icon-'), false)
         ->assertSee('alt="Materialistic"', false)
         ->assertSee('height="40"', false)
         ->assertSee('href="'.url('/my/stats').'"', false);
@@ -85,7 +85,7 @@ test('it marks the profile item as current on the profile page', function () {
 test('it shows the logo and the red bar on the public and auth layouts', function () {
     foreach (['/docs/about', '/login', '/register'] as $path) {
         get($path)->assertOk()
-            ->assertSee('src="'.url('/images/gift-icon.png').'"', false)
+            ->assertSee('src="'.url('/build/assets/gift-icon-'), false)
             ->assertSee('alt="Materialistic"', false)
             ->assertSee('bg-brand', false);
     }
