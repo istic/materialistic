@@ -1,6 +1,6 @@
 <x-layouts.app title="Monthly Spend">
     @unless ($hasHomeCurrency)
-        <p class="text-sm">Set your home currency in your <a href="{{ route('profile') }}" class="underline">Profile</a>; values are shown in USD.</p>
+        <p class="text-sm">Set your home currency in your <a href="{{ route('profile') }}">Profile</a>; values are shown in USD.</p>
     @endunless
     @if ($breakdown['unconverted'] > 0)
         <p class="text-sm">{{ $breakdown['unconverted'] }} pledge(s) could not be converted to {{ $home }} (no exchange rate) and are left out of the chart.</p>
@@ -16,9 +16,9 @@
     @foreach ($breakdown['months'] as $month)
         @if ($month['pledges'] !== [])
             <h2 class="font-semibold mt-4">{{ $month['label'] }}</h2>
-            <table class="w-full text-sm bg-white rounded shadow">
+            <table class="table-clean text-sm">
                 <thead>
-                    <tr class="text-left border-b">
+                    <tr>
                         <th class="p-2">Campaign</th>
                         <th class="p-2">Tier</th>
                         <th class="p-2">Value ({{ $home }})</th>
@@ -27,7 +27,7 @@
                 </thead>
                 <tbody>
                     @foreach ($month['pledges'] as $pledge)
-                        <tr class="border-b">
+                        <tr>
                             <td class="p-2">{{ $pledge['campaign'] }}</td>
                             <td class="p-2">{{ $pledge['tier'] }}</td>
                             <td class="p-2">{{ $pledge['value'] === null ? '-' : number_format($pledge['value'], 2) }}</td>

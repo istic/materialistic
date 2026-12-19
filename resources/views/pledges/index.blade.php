@@ -1,17 +1,19 @@
 <x-layouts.app title="Campaigns">
-    <div class="flex flex-wrap gap-4 text-sm">
-        @foreach ($tabs as $key => $label)
-            <a href="/my/projects?status={{ $key }}" class="{{ $status === $key ? 'font-semibold' : 'underline' }}">{{ $label }}</a>
-        @endforeach
-        <a href="{{ route('campaigns.create') }}" class="underline ml-auto">Add a campaign</a>
+    <div class="flex flex-wrap items-end gap-4 text-sm">
+        <div class="nav-tabs flex-1">
+            @foreach ($tabs as $key => $tab)
+                <a href="/my/projects?status={{ $key }}" class="nav-tabs-item" @if ($status === $key) aria-current="true" @endif><x-icon :name="$tab['icon']" /> {{ $tab['label'] }}</a>
+            @endforeach
+        </div>
+        <a href="{{ route('campaigns.create') }}">Add a campaign</a>
     </div>
 
     @if ($rows->isEmpty())
-        <p class="text-sm">No pledges here. <a href="{{ route('campaigns.create') }}" class="underline">Add a campaign</a>.</p>
+        <p class="text-sm">No pledges here. <a href="{{ route('campaigns.create') }}">Add a campaign</a>.</p>
     @else
-        <table class="w-full text-sm bg-white rounded shadow">
+        <table class="table-clean text-sm">
             <thead>
-                <tr class="text-left border-b">
+                <tr>
                     <th class="p-2">Site</th>
                     <th class="p-2">Name</th>
                     <th class="p-2">Status</th>
@@ -23,7 +25,7 @@
             </thead>
             <tbody>
                 @foreach ($rows as $row)
-                    <tr class="border-b align-top">
+                    <tr>
                         <td class="p-2">
                             @if ($row['icon'])
                                 <img src="{{ asset($row['icon']) }}" alt="{{ $row['site'] }}" title="{{ $row['site'] }}" class="h-5 w-5">
@@ -33,7 +35,7 @@
                         </td>
                         <td class="p-2">
                             @if ($row['url'])
-                                <a href="{{ $row['url'] }}" target="_blank" rel="noopener" class="underline">{{ $row['name'] }}</a>
+                                <a href="{{ $row['url'] }}" target="_blank" rel="noopener">{{ $row['name'] }}</a>
                             @else
                                 {{ $row['name'] }}
                             @endif
@@ -42,25 +44,31 @@
                         <td class="p-2" data-concluded>{{ $row['concluded'] }}</td>
                         <td class="p-2">{{ $row['deadline'] }}</td>
                         <td class="p-2" data-value>{{ $row['value'] }}</td>
-                        <td class="p-2 flex flex-wrap gap-2">
-                            <a href="{{ route('pledges.delivery.edit', $row['pledge']) }}" class="underline">Arrived</a>
-                            @if ($status !== 'failed')
-                                <form method="POST" action="{{ route('pledges.delivery', $row['pledge']) }}">
-                                    @csrf
-                                    @method('PATCH')
-                                    <input type="hidden" name="delivered" value="Failed">
-                                    <button class="underline">Failed</button>
-                                </form>
-                            @endif
-                            <a href="{{ route('pledges.edit', $row['pledge']) }}" class="underline">Edit</a>
-                            @if ($status !== 'waiting')
-                                <form method="POST" action="{{ route('pledges.delivery', $row['pledge']) }}">
-                                    @csrf
-                                    @method('PATCH')
-                                    <input type="hidden" name="delivered" value="No">
-                                    <button class="underline">Reset</button>
-                                </form>
-                            @endif
+                        <td class="p-2">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <div class="btn-group">
+                                    <a href="{{ route('pledges.delivery.edit', $row['pledge']) }}" class="btn btn-xs btn-success"><x-icon name="gift" /> Arrived</a>
+                                    @if ($status !== 'failed')
+                                        <button form="failed-{{ $row['pledge']->id }}" class="btn btn-xs btn-danger"><x-icon name="remove" /> Failed</button>
+                                    @endif
+                                    <a href="{{ route('pledges.edit', $row['pledge']) }}" class="btn btn-xs btn-default"><x-icon name="edit" /> Edit</a>
+                                </div>
+                                @if ($status !== 'failed')
+                                    <form id="failed-{{ $row['pledge']->id }}" method="POST" action="{{ route('pledges.delivery', $row['pledge']) }}">
+                                        @csrf
+                                        @method('PATCH')
+                                        <input type="hidden" name="delivered" value="Failed">
+                                    </form>
+                                @endif
+                                @if ($status !== 'waiting')
+                                    <form method="POST" action="{{ route('pledges.delivery', $row['pledge']) }}">
+                                        @csrf
+                                        @method('PATCH')
+                                        <input type="hidden" name="delivered" value="No">
+                                        <button class="btn btn-xs btn-default"><x-icon name="time" /> Reset</button>
+                                    </form>
+                                @endif
+                            </div>
                         </td>
                     </tr>
                 @endforeach

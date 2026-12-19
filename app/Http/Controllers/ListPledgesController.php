@@ -56,9 +56,9 @@ class ListPledgesController
             'rows' => $rows,
             'status' => $status,
             'tabs' => [
-                'waiting' => 'Waiting ('.$count(Delivered::No, Delivered::Partially).')',
-                'complete' => 'Complete ('.$count(Delivered::Yes).')',
-                'failed' => 'Failed ('.$count(Delivered::Failed).')',
+                'waiting' => ['icon' => 'time', 'label' => 'Waiting ('.$count(Delivered::No, Delivered::Partially).')'],
+                'complete' => ['icon' => 'ok', 'label' => 'Complete ('.$count(Delivered::Yes).')'],
+                'failed' => ['icon' => 'remove', 'label' => 'Failed ('.$count(Delivered::Failed).')'],
             ],
             'home' => $home,
             'reasonable' => $reasonable,

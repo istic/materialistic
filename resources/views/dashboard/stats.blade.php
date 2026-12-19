@@ -1,6 +1,6 @@
 <x-layouts.app title="Stats">
     @unless ($hasHomeCurrency)
-        <p class="text-sm">Set your home currency in your <a href="{{ route('profile') }}" class="underline">Profile</a>; values are shown in USD.</p>
+        <p class="text-sm">Set your home currency in your <a href="{{ route('profile') }}">Profile</a>; values are shown in USD.</p>
     @endunless
     @if ($summary['unconverted'] > 0)
         <p class="text-sm">{{ $summary['unconverted'] }} pledge(s) could not be converted to {{ $home }} (no exchange rate) and are left out of the money totals.</p>
@@ -25,9 +25,9 @@
             data-colors='["#16a34a","#65a30d","#f59e0b","#ea580c","#dc2626"]'></canvas></div>
     </div>
 
-    <table class="w-full text-sm bg-white rounded shadow">
+    <table class="table-clean text-sm">
         <thead>
-            <tr class="text-left border-b">
+            <tr>
                 <th class="p-2"></th>
                 <th class="p-2">Count</th>
                 <th class="p-2">Total ({{ $home }})</th>
@@ -37,7 +37,7 @@
         </thead>
         <tbody>
             @foreach (['total' => 'Total', 'waiting' => 'Waiting', 'delivered' => 'Delivered', 'failed' => 'Failed'] as $key => $label)
-                <tr class="border-b">
+                <tr>
                     <td class="p-2 font-semibold">{{ $label }}</td>
                     <td class="p-2">{{ $summary['groups'][$key]['count'] }}</td>
                     <td class="p-2">{{ $home }} {{ number_format($summary['groups'][$key]['total'], 2) }}</td>
@@ -48,9 +48,9 @@
         </tbody>
     </table>
 
-    <table class="w-full text-sm bg-white rounded shadow">
+    <table class="table-clean text-sm">
         <thead>
-            <tr class="text-left border-b">
+            <tr>
                 <th class="p-2">Category</th>
                 <th class="p-2">Average lateness (days)</th>
                 <th class="p-2">Average cost ({{ $home }})</th>
@@ -58,7 +58,7 @@
         </thead>
         <tbody>
             @foreach (array_unique([...array_keys($summary['latenessByCategory']), ...array_keys($summary['costByCategory'])]) as $category)
-                <tr class="border-b">
+                <tr>
                     <td class="p-2">{{ $category }}</td>
                     <td class="p-2">{{ isset($summary['latenessByCategory'][$category]) ? number_format($summary['latenessByCategory'][$category], 1) : '-' }}</td>
                     <td class="p-2">{{ isset($summary['costByCategory'][$category]) ? number_format($summary['costByCategory'][$category], 2) : '-' }}</td>

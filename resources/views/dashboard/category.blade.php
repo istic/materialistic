@@ -1,14 +1,14 @@
 <x-layouts.app title="By Category">
     @unless ($hasHomeCurrency)
-        <p class="text-sm">Set your home currency in your <a href="{{ route('profile') }}" class="underline">Profile</a>; values are shown in USD.</p>
+        <p class="text-sm">Set your home currency in your <a href="{{ route('profile') }}">Profile</a>; values are shown in USD.</p>
     @endunless
     @if ($breakdown['unconverted'] > 0)
         <p class="text-sm">{{ $breakdown['unconverted'] }} pledge(s) could not be converted to {{ $home }} (no exchange rate) and are left out of the money columns.</p>
     @endif
 
-    <table class="w-full text-sm bg-white rounded shadow">
+    <table class="table-clean text-sm">
         <thead>
-            <tr class="text-left border-b">
+            <tr>
                 <th class="p-2">Category</th>
                 <th class="p-2">Total ({{ $home }})</th>
                 <th class="p-2">Median Value ({{ $home }})</th>
@@ -17,7 +17,7 @@
         </thead>
         <tbody>
             @foreach ($breakdown['rows'] as $row)
-                <tr class="border-b">
+                <tr>
                     <td class="p-2">{{ $row['category'] }}</td>
                     <td class="p-2">{{ number_format($row['total'], 2) }}</td>
                     <td class="p-2">{{ number_format($row['median'], 2) }}</td>

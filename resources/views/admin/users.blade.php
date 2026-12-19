@@ -1,7 +1,7 @@
 <x-layouts.app title="Users">
-    <table class="w-full text-sm bg-white rounded shadow">
+    <table class="table-clean text-sm">
         <thead>
-            <tr class="text-left border-b">
+            <tr>
                 <th class="p-2">Name</th>
                 <th class="p-2">Email</th>
                 <th class="p-2">Verified</th>
@@ -13,7 +13,7 @@
         </thead>
         <tbody>
             @foreach ($users as $user)
-                <tr class="border-b align-top">
+                <tr>
                     <td class="p-2">{{ $user->name }}</td>
                     <td class="p-2">{{ $user->email }}</td>
                     <td class="p-2">{{ $user->email_verified_at ? 'Yes' : 'No' }}</td>
@@ -28,13 +28,13 @@
                                 <form method="POST" action="{{ route('admin.users.revoke', $user) }}">
                                     @csrf
                                     @method('DELETE')
-                                    <button class="underline">Revoke admin</button>
+                                    <button class="btn btn-xs btn-danger">Revoke admin</button>
                                 </form>
                             @endif
                         @else
                             <form method="POST" action="{{ route('admin.users.grant', $user) }}">
                                 @csrf
-                                <button class="underline">Make admin</button>
+                                <button class="btn btn-xs btn-default">Make admin</button>
                             </form>
                         @endif
                     </td>

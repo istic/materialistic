@@ -1,6 +1,6 @@
 <x-layouts.app title="Lateness">
     @unless ($hasHomeCurrency)
-        <p class="text-sm">Set your home currency in your <a href="{{ route('profile') }}" class="underline">Profile</a>; values are shown in USD.</p>
+        <p class="text-sm">Set your home currency in your <a href="{{ route('profile') }}">Profile</a>; values are shown in USD.</p>
     @endunless
     @if ($lateness['unconverted'] > 0)
         <p class="text-sm">{{ $lateness['unconverted'] }} pledge(s) could not be converted to {{ $home }} (no exchange rate); they are listed below but not plotted.</p>
@@ -10,9 +10,9 @@
     @endif
 
     <p class="text-sm">
-        <a href="{{ route('breakdown.lateness') }}" class="{{ $status === null ? 'font-semibold' : 'underline' }}">All</a> |
-        <a href="{{ route('breakdown.lateness', ['status' => 'delivered']) }}" class="{{ $status === 'delivered' ? 'font-semibold' : 'underline' }}">Delivered</a> |
-        <a href="{{ route('breakdown.lateness', ['status' => 'waiting']) }}" class="{{ $status === 'waiting' ? 'font-semibold' : 'underline' }}">In Flight</a>
+        <a href="{{ route('breakdown.lateness') }}" class="{{ $status === null ? 'font-semibold' : '' }}">All</a> |
+        <a href="{{ route('breakdown.lateness', ['status' => 'delivered']) }}" class="{{ $status === 'delivered' ? 'font-semibold' : '' }}">Delivered</a> |
+        <a href="{{ route('breakdown.lateness', ['status' => 'waiting']) }}" class="{{ $status === 'waiting' ? 'font-semibold' : '' }}">In Flight</a>
     </p>
 
     <p class="text-sm">
@@ -30,9 +30,9 @@
         data-title="Lateness against time allowed ({{ $home }})"
         data-datasets="{{ json_encode($lateness['datasets']) }}"></canvas></div>
 
-    <table class="w-full text-sm bg-white rounded shadow">
+    <table class="table-clean text-sm">
         <thead>
-            <tr class="text-left border-b">
+            <tr>
                 <th class="p-2">Name</th>
                 <th class="p-2">Value ({{ $home }})</th>
                 <th class="p-2">Category</th>
@@ -41,7 +41,7 @@
         </thead>
         <tbody>
             @foreach ($lateness['points'] as $point)
-                <tr class="border-b">
+                <tr>
                     <td class="p-2">{{ $point['name'] }}</td>
                     <td class="p-2">{{ $point['value'] === null ? '-' : number_format($point['value'], 2) }}</td>
                     <td class="p-2">{{ $point['category'] }}</td>

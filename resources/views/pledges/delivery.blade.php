@@ -1,6 +1,6 @@
 <x-layouts.app title="When did it arrive?">
     <p class="text-sm"><strong>{{ $pledge->campaign->name }}</strong></p>
-    <form method="POST" action="{{ route('pledges.delivery', $pledge) }}" class="space-y-3 max-w-lg bg-white p-4 rounded shadow">
+    <form method="POST" action="{{ route('pledges.delivery', $pledge) }}" class="space-y-3 max-w-lg border border-rule p-4 rounded">
         @csrf
         @method('PATCH')
         <fieldset class="text-sm">
@@ -17,6 +17,6 @@
         @error('date_delivered')
             <p class="text-sm text-red-700">{{ $message }}</p>
         @enderror
-        <button class="rounded bg-gray-900 text-white px-4 py-2">Save</button>
+        <button class="btn btn-primary">Save</button>
     </form>
 </x-layouts.app>
