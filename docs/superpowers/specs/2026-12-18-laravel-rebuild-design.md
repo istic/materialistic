@@ -53,11 +53,12 @@ and if that is impossible, mark the user for forced password reset.
   `PledgePolicy`/`CampaignPolicy` restrict users to their own pledges.
 - `DashboardController`: `/my/stats`, `/my/in-flight`, `/my/by-category`,
   `/my/by-month`, `/my/by-lateness[/{x}]`, `/my/projects` (old URLs preserved).
-- `/admin` area gated by `can:admin.access` (admin role).
+- `/admin/users` (list, grant, revoke) gated by `can:admin.access` (admin role).
 - `CampaignSource` interface with Kickstarter, Indiegogo, Fig drivers.
 - `CurrencyConverter` service; scheduled daily command fetches
   Openexchangerates (key in `.env`) into `exchange_rates`.
 - Static docs pages (`/docs/{page}`).
+- Static pages ported from the old app (About, Colophon, Terms, Cookies).
 
 ## Testing and quality
 

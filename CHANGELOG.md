@@ -10,6 +10,9 @@ The kit has no tagged releases yet, so earlier entries are grouped by date.
 
 ### Added
 
+- Public pages (About, Colophon, Terms & Privacy, Cookies) and guest front
+  page; the kit's closure routes are now controllers; `/admin/users` for
+  granting and revoking the admin role.
 - Add-campaign helpers: URL prefill, canonical campaign URLs, `site` derived
   from the URL, and a browser bookmarklet (server-side scrapers are not
   included: the sites block them).

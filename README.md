@@ -29,8 +29,9 @@ php artisan serve         # passkeys need localhost or HTTPS, and APP_URL to mat
 The import is safe to re-run (already imported users are never modified) and
 refuses to run if a different account already holds a legacy user ID. Legacy
 passwords are upgraded to Laravel hashes on each user's first successful login.
-Nobody is an admin after import: grant the role with
-`User::find($id)->assignRole('admin')` in `php artisan tinker`.
+Nobody is an admin after import: the first admin is granted in
+`php artisan tinker` (`User::find($id)->assignRole('admin')`); after that use
+`/admin/users` to grant and revoke the role.
 
 Plans and design docs live in `docs/superpowers/`.
 
