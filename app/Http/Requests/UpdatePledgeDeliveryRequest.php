@@ -18,7 +18,15 @@ class UpdatePledgeDeliveryRequest extends FormRequest
     {
         return [
             'delivered' => ['required', Rule::enum(Delivered::class)],
-            'date_delivered' => ['nullable', 'date'],
+            'date_delivered' => ['required_if:delivered,Yes,Partially', 'nullable', 'date', 'before_or_equal:today'],
+        ];
+    }
+
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return [
+            'date_delivered.required_if' => 'Say when it arrived.',
         ];
     }
 }

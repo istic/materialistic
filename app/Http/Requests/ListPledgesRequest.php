@@ -16,7 +16,8 @@ class ListPledgesRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'status' => ['nullable', Rule::in(['waiting', 'delivered'])],
+            // "delivered" is the old name for "complete" and still works.
+            'status' => ['nullable', Rule::in(['waiting', 'complete', 'failed', 'delivered'])],
         ];
     }
 }

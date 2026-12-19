@@ -61,6 +61,18 @@ class Pledge extends Model
     }
 
     /** @param Builder<Pledge> $query */
+    public function scopeInProgress(Builder $query): void
+    {
+        $query->whereIn('delivered', [Delivered::No->value, Delivered::Partially->value]);
+    }
+
+    /** @param Builder<Pledge> $query */
+    public function scopeFailed(Builder $query): void
+    {
+        $query->where('delivered', Delivered::Failed->value);
+    }
+
+    /** @param Builder<Pledge> $query */
     public function scopeDelivered(Builder $query): void
     {
         $query->where('delivered', Delivered::Yes->value);

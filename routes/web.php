@@ -7,6 +7,7 @@ use App\Http\Controllers\CreateCampaignController;
 use App\Http\Controllers\CreatePledgeController;
 use App\Http\Controllers\DestroyPledgeController;
 use App\Http\Controllers\EditPledgeController;
+use App\Http\Controllers\EditPledgeDeliveryController;
 use App\Http\Controllers\ListPledgesController;
 use App\Http\Controllers\RedirectInFlightController;
 use App\Http\Controllers\ShowAccountSettingsController;
@@ -44,6 +45,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/pledges/{pledge}/edit', EditPledgeController::class)->name('pledges.edit');
     Route::put('/pledges/{pledge}', UpdatePledgeController::class)->name('pledges.update');
     Route::delete('/pledges/{pledge}', DestroyPledgeController::class)->name('pledges.destroy');
+    Route::get('/pledges/{pledge}/delivery', EditPledgeDeliveryController::class)->name('pledges.delivery.edit');
     Route::patch('/pledges/{pledge}/delivery', UpdatePledgeDeliveryController::class)->name('pledges.delivery');
     Route::get('/my/projects', ListPledgesController::class)->name('pledges.index');
     Route::get('/account/settings', ShowAccountSettingsController::class)->name('account.settings');
