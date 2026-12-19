@@ -1,0 +1,9 @@
+tunnel: 8bcbc5cc-1baa-4405-9e11-d76ff3e67a53
+credentials-file: /root/.cloudflared/8bcbc5cc-1baa-4405-9e11-d76ff3e67a53.json
+
+# Serves the built assets (`npm run build`) only. The Vite dev server is not
+# exposed: over the tunnel's https it is blocked as mixed content (see README).
+ingress:
+  - hostname: materialistic-dev.istic.dev
+    service: http://laravel.test:80
+  - service: http_status:404
