@@ -4,7 +4,7 @@
             <input type="url" name="url" placeholder="https://www.kickstarter.com/projects/..." class="w-full border rounded p-2">
         </label>
         <button class="rounded bg-gray-700 text-white px-4 py-2">Prefill the form</button>
-        <p class="text-xs text-gray-600">Or use the bookmarklet on the Settings page to prefill from the page you are looking at.</p>
+        <p class="text-xs text-gray-600">Or use the <a href="{{ route('account.settings') }}" class="underline">bookmarklet on the Settings page</a> to prefill from the page you are looking at.</p>
     </form>
 
     <form method="POST" action="{{ route('campaigns.store') }}" class="space-y-3 max-w-lg bg-white p-4 rounded shadow">
