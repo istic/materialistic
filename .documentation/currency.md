@@ -26,6 +26,20 @@ itself is implicit (`base => 1`).
 
 The service is a singleton, so rate lookups are memoised per request.
 
+### Which date's rate does a pledge use?
+
+`Pledge::valueIn()` converts at the rate on the **campaign's end date** when the
+campaign has ended, and at the latest rate otherwise. This is a deliberate
+choice (decided with the owner on 2026-12-19) and it **differs from the original
+app**: the original had a bug (`$this->date_ended` does not exist on a pledge)
+that made it convert every pledge at **today's** rates. On the real data that
+reproduces the original's totals to the pound with today's rates (£11,286 total,
+£10,384 delivered, £356 waiting, £546 failed) while the end-date method gives
+about £10,737, roughly 5% lower. The end-date method reflects what a pledge
+cost at the time and does not drift as exchange rates move; its price is that
+old campaigns need historical rates (`rates:backfill`, below). The original also
+rounded each converted amount to a whole unit; the rebuild keeps decimals.
+
 ## Fetching rates
 
 `php artisan rates:fetch [--date=YYYY-MM-DD]` pulls Open Exchange Rates
