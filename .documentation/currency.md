@@ -48,19 +48,26 @@ the scheduler running, for example via cron:
 
 ### Backfill
 
-`php artisan rates:backfill [--limit=50]` fetches the exact historical rate for
-every distinct past campaign end date (`campaigns.date_end`) that has no
-`exchange_rates` row for that date, oldest first, at most `--limit` per run.
-Campaigns with no end date or one in the future are ignored; two campaigns
-ending on the same day cost one request. It prints `Backfilled N of M missing
-dates.`, stops at the first failure (quota or network) and reports the date it
-stopped on, and says `Nothing to backfill.` when everything is covered.
+`php artisan rates:backfill [--limit=50] [--all]` fetches the exact historical
+rate for past campaign end dates (`campaigns.date_end`), oldest first, at most
+`--limit` per run.
+
+- **By default** it fetches only the dates that have **no stored rate on or before
+  them** (older than the first stored rate). Those are the pledges that cannot be
+  converted at all. On the real data that is 41 dates (2011-07-29 to 2013-11-16).
+- Dates that already have an earlier stored rate convert using the nearest
+  earlier rate, so they are skipped; the command says how many (for the real
+  data, 581). **`--all`** fetches exact rates for those as well (622 requests in
+  total on the real data, most of a free plan's monthly 1,000, so use it
+  deliberately and with `--limit`).
+- Campaigns with no end date or one in the future are ignored; two campaigns
+  ending on the same day cost one request. It prints `Backfilled N of M missing
+  dates.`, stops at the first failure (quota or network) and reports the date it
+  stopped on, and says `Nothing to backfill.` when nothing qualifies.
 
 **Each date costs one Open Exchange Rates request**, so mind the plan's monthly
-quota. To fill a fresh install: `php artisan rates:backfill --limit=100`,
-repeating until it reports nothing left. Both `rates:fetch` and `rates:backfill`
-call `FetchExchangeRatesAction`, which holds the hardened HTTP call and
-validation.
+quota. Both `rates:fetch` and `rates:backfill` call `FetchExchangeRatesAction`,
+which holds the hardened HTTP call and validation.
 
 The `home_currency` choice lives on the profile page (see `profile.md`); the
 dashboards convert pledges to it using the service above.

@@ -33,9 +33,10 @@ Nobody is an admin after import: the first admin is granted in
 `php artisan tinker` (`User::find($id)->assignRole('admin')`); after that use
 `/admin/users` to grant and revoke the role.
 
-After importing, convert the older pledges with `php artisan rates:backfill
---limit=100` (repeat until it says nothing is left; each date costs one Open
-Exchange Rates request, so it needs `OPENEXCHANGERATES_APP_ID`). Until then
+After importing, convert the oldest pledges with `php artisan rates:backfill
+--limit=100` (by default only campaign end dates older than the first stored rate;
+add `--all` for exact rates for every date; each date costs one Open Exchange
+Rates request, so it needs `OPENEXCHANGERATES_APP_ID`). Until then
 pledges from before the earliest stored rate use the nearest rate.
 
 Users manage their details, email, password, passkeys, the add-campaign

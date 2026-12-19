@@ -11,9 +11,11 @@ use RuntimeException;
 
 class BackfillExchangeRates extends Command
 {
-    protected $signature = 'rates:backfill {--limit=50 : Maximum number of dates to fetch}';
+    protected $signature = 'rates:backfill
+        {--limit=50 : Maximum number of dates to fetch}
+        {--all : Also fetch exact rates for dates already covered by an earlier stored rate}';
 
-    protected $description = 'Fetch historical exchange rates for past campaign end dates with no stored rates (each date costs one Open Exchange Rates request)';
+    protected $description = 'Fetch historical exchange rates for past campaign end dates older than the first stored rate (each date costs one Open Exchange Rates request; --all adds every other date without an exact rate)';
 
     public function handle(FetchExchangeRatesAction $fetch): int
     {
@@ -29,7 +31,7 @@ class BackfillExchangeRates extends Command
             ->map(fn (Carbon $date) => $date->toDateString())
             ->all();
 
-        $missing = Campaign::query()
+        $withoutExactRate = Campaign::query()
             ->whereNotNull('date_end')
             ->where('date_end', '<', now())
             ->pluck('date_end')
@@ -39,8 +41,17 @@ class BackfillExchangeRates extends Command
             ->sort()
             ->values();
 
+        // A date with an earlier stored rate already converts (using that rate); only dates older
+        // than every stored rate have nothing to fall back on, so those are the default.
+        $earliest = $stored === [] ? null : min($stored);
+        $missing = $this->option('all') || $earliest === null
+            ? $withoutExactRate
+            : $withoutExactRate->filter(fn (string $day) => $day < $earliest)->values();
+        $covered = $withoutExactRate->count() - $missing->count();
+
         if ($missing->isEmpty()) {
             $this->info('Nothing to backfill.');
+            $this->noteCovered($covered);
 
             return self::SUCCESS;
         }
@@ -64,7 +75,15 @@ class BackfillExchangeRates extends Command
         }
 
         $this->info("Backfilled {$done} of {$missing->count()} missing dates.");
+        $this->noteCovered($covered);
 
         return self::SUCCESS;
+    }
+
+    private function noteCovered(int $covered): void
+    {
+        if ($covered > 0) {
+            $this->line("{$covered} more dates already use the nearest earlier stored rate; run with --all for exact rates (one request each).");
+        }
     }
 }

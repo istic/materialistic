@@ -92,6 +92,59 @@ test('it says when there is nothing to backfill', function () {
     Http::assertNothingSent();
 });
 
+test('it only fetches dates with no earlier stored rate by default', function () {
+    config(['services.openexchangerates.app_id' => 'key123']);
+    Http::preventStrayRequests();
+    Http::fake([
+        'openexchangerates.org/api/historical/*' => Http::response(['base' => 'USD', 'rates' => ['GBP' => 0.7]]),
+    ]);
+    ExchangeRate::factory()->create(['date' => '2013-11-17']);
+    Campaign::factory()->create(['date_end' => '2012-03-05']);
+    Campaign::factory()->create(['date_end' => '2014-05-05']);
+    Campaign::factory()->create(['date_end' => '2016-07-07']);
+
+    artisan('rates:backfill')
+        ->expectsOutputToContain('Backfilled 1 of 1 missing dates.')
+        ->expectsOutputToContain('2 more dates already use the nearest earlier stored rate')
+        ->assertSuccessful();
+
+    Http::assertSentCount(1);
+    Http::assertSent(fn (Request $request) => str_contains($request->url(), 'historical/2012-03-05.json'));
+    expect(ExchangeRate::count())->toBe(2);
+});
+
+test('it fetches exact rates for covered dates too with --all', function () {
+    config(['services.openexchangerates.app_id' => 'key123']);
+    Http::preventStrayRequests();
+    Http::fake([
+        'openexchangerates.org/api/historical/*' => Http::response(['base' => 'USD', 'rates' => ['GBP' => 0.7]]),
+    ]);
+    ExchangeRate::factory()->create(['date' => '2013-11-17']);
+    Campaign::factory()->create(['date_end' => '2012-03-05']);
+    Campaign::factory()->create(['date_end' => '2014-05-05']);
+    Campaign::factory()->create(['date_end' => '2016-07-07']);
+
+    artisan('rates:backfill', ['--all' => true])
+        ->expectsOutputToContain('Backfilled 3 of 3 missing dates.')
+        ->assertSuccessful();
+
+    Http::assertSentCount(3);
+    expect(ExchangeRate::count())->toBe(4);
+});
+
+test('it says nothing to backfill when only covered dates remain', function () {
+    config(['services.openexchangerates.app_id' => 'key123']);
+    Http::preventStrayRequests();
+    ExchangeRate::factory()->create(['date' => '2013-11-17']);
+    Campaign::factory()->create(['date_end' => '2014-05-05']);
+
+    artisan('rates:backfill')
+        ->expectsOutputToContain('Nothing to backfill.')
+        ->assertSuccessful();
+
+    Http::assertNothingSent();
+});
+
 test('it refuses an invalid limit', function (string $limit) {
     config(['services.openexchangerates.app_id' => 'key123']);
     Http::preventStrayRequests();
