@@ -54,13 +54,15 @@ rate for past campaign end dates (`campaigns.date_end`), oldest first, at most
 
 - **By default** it fetches only the dates that have **no stored rate on or before
   them** (older than the first stored rate). Those are the pledges that cannot be
-  converted at all. On the real data that is 41 dates (2011-07-29 to 2013-11-16).
+  converted at all. On the real data that was 41 dates (2011-07-29 to 2013-11-16).
 - Dates that already have an earlier stored rate convert using the nearest
-  earlier rate, so they are skipped; the command says how many (for the real
-  data, 581). **`--all`** fetches exact rates for those as well (622 requests in
-  total on the real data, most of a free plan's monthly 1,000, so use it
-  deliberately and with `--limit`).
-- Campaigns with no end date or one in the future are ignored; two campaigns
+  earlier rate, so they are skipped; the command says how many (236 on the real
+  data). **`--all`** fetches exact rates for those as well (277 requests in
+  total on the real data, over a quarter of a free plan's monthly 1,000, so use
+  it deliberately and with `--limit`).
+- Only campaigns that have at least one pledge are considered, since nothing
+  else is ever converted. Campaigns with no end date or one in the future are
+  ignored; two campaigns
   ending on the same day cost one request. It prints `Backfilled N of M missing
   dates.`, stops at the first failure (quota or network) and reports the date it
   stopped on, and says `Nothing to backfill.` when nothing qualifies.

@@ -31,7 +31,9 @@ class BackfillExchangeRates extends Command
             ->map(fn (Carbon $date) => $date->toDateString())
             ->all();
 
+        // Only campaigns somebody has pledged to are ever converted, so only their dates matter.
         $withoutExactRate = Campaign::query()
+            ->has('pledges')
             ->whereNotNull('date_end')
             ->where('date_end', '<', now())
             ->pluck('date_end')
