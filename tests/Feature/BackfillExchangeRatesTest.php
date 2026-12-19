@@ -1,0 +1,115 @@
+<?php
+
+use App\Models\Campaign;
+use App\Models\ExchangeRate;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Http;
+
+use function Pest\Laravel\artisan;
+
+test('it fetches each distinct missing end date once, oldest first', function () {
+    config(['services.openexchangerates.app_id' => 'key123']);
+    Http::preventStrayRequests();
+    Http::fake([
+        'openexchangerates.org/api/historical/*' => Http::response(['base' => 'USD', 'rates' => ['GBP' => 0.7]]),
+    ]);
+    Campaign::factory()->create(['date_end' => '2012-03-05 10:00:00']);
+    Campaign::factory()->create(['date_end' => '2012-03-05 18:30:00']);
+    Campaign::factory()->create(['date_end' => '2011-08-01 00:00:00']);
+    Campaign::factory()->create(['date_end' => '2012-09-09 00:00:00']);
+    ExchangeRate::factory()->create(['date' => '2012-09-09']);
+    Campaign::factory()->create(['date_end' => null]);
+    Campaign::factory()->create(['date_end' => now()->addDays(10)]);
+
+    artisan('rates:backfill')
+        ->expectsOutputToContain('Backfilled 2 of 2 missing dates.')
+        ->assertSuccessful();
+
+    $urls = [];
+    Http::assertSentCount(2);
+    Http::assertSent(function (Request $request) use (&$urls) {
+        $urls[] = $request->url();
+
+        return true;
+    });
+
+    expect($urls[0])->toContain('historical/2011-08-01.json')
+        ->and($urls[1])->toContain('historical/2012-03-05.json')
+        ->and(ExchangeRate::count())->toBe(3)
+        ->and(ExchangeRate::whereDate('date', '2011-08-01')->exists())->toBeTrue()
+        ->and(ExchangeRate::whereDate('date', '2012-03-05')->exists())->toBeTrue();
+});
+
+test('it respects the limit and takes the oldest dates first', function () {
+    config(['services.openexchangerates.app_id' => 'key123']);
+    Http::preventStrayRequests();
+    Http::fake([
+        'openexchangerates.org/api/historical/*' => Http::response(['base' => 'USD', 'rates' => ['GBP' => 0.7]]),
+    ]);
+    Campaign::factory()->create(['date_end' => '2012-03-05']);
+    Campaign::factory()->create(['date_end' => '2011-08-01']);
+    Campaign::factory()->create(['date_end' => '2013-01-01']);
+
+    artisan('rates:backfill', ['--limit' => 2])
+        ->expectsOutputToContain('Backfilled 2 of 3 missing dates.')
+        ->assertSuccessful();
+
+    Http::assertSentCount(2);
+    expect(ExchangeRate::whereDate('date', '2011-08-01')->exists())->toBeTrue()
+        ->and(ExchangeRate::whereDate('date', '2012-03-05')->exists())->toBeTrue()
+        ->and(ExchangeRate::whereDate('date', '2013-01-01')->exists())->toBeFalse();
+});
+
+test('it stops at the first failure and stores nothing for it or later dates', function () {
+    config(['services.openexchangerates.app_id' => 'key123']);
+    Http::preventStrayRequests();
+    Http::fake([
+        'openexchangerates.org/api/historical/2011-08-01.json*' => Http::response(['base' => 'USD', 'rates' => ['GBP' => 0.7]]),
+        'openexchangerates.org/api/historical/2012-03-05.json*' => Http::response('quota', 429),
+    ]);
+    Campaign::factory()->create(['date_end' => '2011-08-01']);
+    Campaign::factory()->create(['date_end' => '2012-03-05']);
+    Campaign::factory()->create(['date_end' => '2013-01-01']);
+
+    artisan('rates:backfill')
+        ->expectsOutputToContain('2012-03-05')
+        ->assertFailed();
+
+    expect(ExchangeRate::count())->toBe(1)
+        ->and(ExchangeRate::whereDate('date', '2011-08-01')->exists())->toBeTrue();
+});
+
+test('it says when there is nothing to backfill', function () {
+    config(['services.openexchangerates.app_id' => 'key123']);
+    Http::preventStrayRequests();
+    Campaign::factory()->create(['date_end' => '2012-03-05']);
+    ExchangeRate::factory()->create(['date' => '2012-03-05']);
+
+    artisan('rates:backfill')
+        ->expectsOutputToContain('Nothing to backfill.')
+        ->assertSuccessful();
+
+    Http::assertNothingSent();
+});
+
+test('it refuses an invalid limit', function (string $limit) {
+    config(['services.openexchangerates.app_id' => 'key123']);
+    Http::preventStrayRequests();
+    Campaign::factory()->create(['date_end' => '2012-03-05']);
+
+    artisan('rates:backfill', ['--limit' => $limit])->assertFailed();
+
+    Http::assertNothingSent();
+    expect(ExchangeRate::count())->toBe(0);
+})->with(['0', '-3', 'abc', '1.5']);
+
+test('it fails without an app id and sends no request', function () {
+    config(['services.openexchangerates.app_id' => null]);
+    Http::preventStrayRequests();
+    Campaign::factory()->create(['date_end' => '2012-03-05']);
+
+    artisan('rates:backfill')->assertFailed();
+
+    Http::assertNothingSent();
+    expect(ExchangeRate::count())->toBe(0);
+});

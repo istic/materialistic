@@ -2,12 +2,11 @@
 
 namespace App\Console\Commands;
 
+use App\Actions\FetchExchangeRatesAction;
 use App\Models\ExchangeRate;
 use Illuminate\Console\Command;
-use Illuminate\Http\Client\ConnectionException;
-use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Http;
+use RuntimeException;
 
 class FetchExchangeRates extends Command
 {
@@ -15,16 +14,8 @@ class FetchExchangeRates extends Command
 
     protected $description = 'Fetch exchange rates from Open Exchange Rates and store them for the date';
 
-    public function handle(): int
+    public function handle(FetchExchangeRatesAction $fetch): int
     {
-        $appId = config('services.openexchangerates.app_id');
-
-        if (! is_string($appId) || $appId === '') {
-            $this->error('OPENEXCHANGERATES_APP_ID is not set.');
-
-            return self::FAILURE;
-        }
-
         $option = $this->option('date');
 
         if ($option !== null && ! preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $option)) {
@@ -33,40 +24,19 @@ class FetchExchangeRates extends Command
             return self::FAILURE;
         }
 
-        $date = $option !== null ? Carbon::parse((string) $option) : now();
-
-        if (ExchangeRate::whereDate('date', $date->toDateString())->exists()) {
-            $this->info("Rates for {$date->toDateString()} are already stored.");
-
-            return self::SUCCESS;
-        }
-
-        $path = $option !== null ? "historical/{$date->toDateString()}.json" : 'latest.json';
+        $date = $option !== null ? Carbon::parse((string) $option) : null;
+        $day = ($date ?? now())->toDateString();
+        $alreadyStored = ExchangeRate::whereDate('date', $day)->exists();
 
         try {
-            $json = Http::timeout(10)->connectTimeout(5)->retry(3, 500)
-                ->get("https://openexchangerates.org/api/{$path}", ['app_id' => $appId])
-                ->throw()
-                ->json();
-        } catch (RequestException|ConnectionException $e) {
-            $this->error('Open Exchange Rates request failed: '.$e->getMessage());
+            $fetch->execute($date);
+        } catch (RuntimeException $e) {
+            $this->error($e->getMessage());
 
             return self::FAILURE;
         }
 
-        if (! is_array($json) || ! isset($json['rates']) || ! is_array($json['rates'])) {
-            $this->error('Open Exchange Rates returned an unexpected response.');
-
-            return self::FAILURE;
-        }
-
-        ExchangeRate::create([
-            'date' => $date->toDateString(),
-            'base' => is_string($json['base'] ?? null) ? $json['base'] : 'USD',
-            'rates' => $json['rates'],
-        ]);
-
-        $this->info("Stored rates for {$date->toDateString()}.");
+        $this->info($alreadyStored ? "Rates for {$day} are already stored." : "Stored rates for {$day}.");
 
         return self::SUCCESS;
     }

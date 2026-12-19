@@ -41,7 +41,9 @@ class CurrencyConversionService
             $this->cache[$key] = ExchangeRate::query()
                 ->when($date !== null, fn ($query) => $query->whereDate('date', '<=', $date->toDateString()))
                 ->orderByDesc('date')
-                ->first();
+                ->first()
+                // Before the first stored row, fall back to the earliest one after the date.
+                ?? ExchangeRate::query()->orderBy('date')->first();
         }
 
         return $this->cache[$key];
