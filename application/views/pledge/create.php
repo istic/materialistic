@@ -101,7 +101,7 @@
 			</div>
 			<div class="col-md-6 col-md-push-6">
 				<input type="submit" class="btn btn-default btn-block" value="Register Pledge">
-			<?PHP if(!$delete){ ?> 
+			<?PHP if(isset($delete) && $delete){ ?> 
 				<input type="submit" class="btn btn-block btn-warning" value="Delete Pledge" name="delete">
 			<?PHP } ?>
 			</div>

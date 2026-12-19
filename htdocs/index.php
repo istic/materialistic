@@ -90,6 +90,8 @@ switch (ENVIRONMENT)
 		exit(1); // EXIT_ERROR
 }
 
+// error_reporting(~E_NOTICE & ~E_STRICT & ~E_USER_NOTICE);
+ini_set('display_errors', 1);
 /*
  *---------------------------------------------------------------
  * SYSTEM DIRECTORY NAME

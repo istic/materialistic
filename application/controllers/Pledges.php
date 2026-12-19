@@ -12,10 +12,12 @@ class Pledges extends AUTHED_Controller
         $url = $this->input->get_post('url');
         $purl = parse_url($url);
         switch(isset($purl['host']) ? $purl['host'] : false) {
-            // case "www.kickstarter.com":
+            case "www.kickstarter.com":
+                $this->viewdata['error'] = 'We have lost the war on Kickstarter. Alas.';
             // $dirs = explode('/', $purl['path']);
             // return $this->ks_search($dirs[3], $dirs[2]);
-            // break;
+                return $this->create_campaign();
+            	break;
 
             case "fig.co":
             case "www.fig.co":
@@ -31,6 +33,13 @@ class Pledges extends AUTHED_Controller
                 return $this->from_indiegogo($clean_url);
                 break;
 
+            // case "backerkit.com":
+            // case "www.backerkit.com":
+
+            //     $clean_url = $purl['scheme']."://".$purl['host'].$purl['path'];
+            //     return $this->from_backerkit($clean_url);
+            //     break;
+    
             case false:
                 $this->viewdata['error'] = 'That wasn\'t a URL';
                 return $this->create_campaign();
@@ -209,6 +218,18 @@ class Pledges extends AUTHED_Controller
         $this->load->model('Campaign');
 
         $campaign = $this->indiegogo->create_from_url($url);
+
+        $this->redirect('/pledges/create?campaign='.$campaign->id);
+
+    }
+
+
+    public function from_backerkit($url, $creator = false)
+    {
+        $this->load->library('Backerkit');
+        $this->load->model('Campaign');
+
+        $campaign = $this->backerkit->create_from_url($url);
 
         $this->redirect('/pledges/create?campaign='.$campaign->id);
 
