@@ -18,7 +18,7 @@ All routes require the `auth` and `verified` middleware.
 ## Values and currency
 
 - Values use the user's `home_currency`; with none set they are valued in USD
-  (the rates base) and a notice links to Settings.
+  (the rates base) and a notice links to the Profile page.
 - `Pledge::valueIn()` converts through `CurrencyConversionService` (see
   `currency.md`) at the campaign's end-date rates once the campaign has ended,
   otherwise at the latest rates.
@@ -45,6 +45,13 @@ All routes require the `auth` and `verified` middleware.
   still in the future. Pledges whose allocated time is zero or negative cannot
   be shown on the log axis and are counted as `dropped`. Bubble radius is
   `4 + 20 * sqrt(value / maxValue)`; one dataset per category.
+  Pledges whose value cannot be converted are **not plotted** (they used to sit
+  at zero); they are counted as `unconverted`, noted above the chart and still
+  listed in the table with `-`. The built-in legend is off (a long category list
+  squashed the chart); instead a category `<select>` above the chart shows one
+  category's bubbles (`setDatasetVisibility`). The chart is 600px tall on large
+  screens (min 420px otherwise). Tooltips show name, category, status, value with
+  currency, allocated weeks and lateness weeks.
 
 ## Chart.js data-attribute contract
 
@@ -56,7 +63,7 @@ attributes (escaped); there is no inline JavaScript.
 | --- | --- |
 | `pie` | `data-title`, `data-labels` (JSON array), `data-values` (JSON array), optional `data-colors` (JSON array) |
 | `stacked-bar` | `data-title`, `data-labels`, `data-datasets` (Chart.js datasets JSON) |
-| `bubble` | `data-title`, `data-datasets`; points are `{x, y, r, name, status}`; x is a log axis. Tooltips are plain text (`name: status`) |
+| `bubble` | `data-title`, `data-datasets`, `data-currency`, optional `data-legend="off"` and an `id`; points are `{x, y, r, name, category, status, value}`; x is a log axis. A `<select data-category-filter="{canvas id}">` filters the datasets by label |
 
 Calculation lives in `App\Actions\Dashboard\Build*Action` classes, which return
 plain arrays (including the prepared chart datasets); controllers only load the

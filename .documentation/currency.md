@@ -1,4 +1,4 @@
-# Currency conversion and account settings
+# Currency conversion
 
 Pledge values can be converted between currencies using daily exchange rates
 held in the database. Rates are fetched by a scheduled job, never during a page
@@ -14,10 +14,15 @@ itself is implicit (`base => 1`).
 
 - Same currency returns the value unchanged, even with no rates stored.
 - Otherwise it uses the newest row on or before `$date`; a `null` or future
-  date uses the newest row overall. Conversion goes via the base currency.
+  date uses the newest row overall. If no row exists on or before `$date`
+  (campaigns that ended before the earliest stored rate), it falls back to the
+  **earliest row after it**, so old pledges still convert at an approximate
+  rate. An exact historical row, once backfilled, always wins over the
+  fallback. Conversion goes via the base currency.
 - Results are not rounded; callers format.
-- It returns `null` when there is no row for the date or either currency is
-  missing. Callers decide what to show (do not treat `null` as zero).
+- It returns `null` only when no rates are stored at all or either currency is
+  missing from the chosen row. Callers decide what to show (do not treat `null`
+  as zero).
 
 The service is a singleton, so rate lookups are memoised per request.
 
@@ -43,13 +48,19 @@ the scheduler running, for example via cron:
 
 ### Backfill
 
-Run `rates:fetch --date=...` once per missing day. The imported legacy rates
-already cover 2013 onward.
+`php artisan rates:backfill [--limit=50]` fetches the exact historical rate for
+every distinct past campaign end date (`campaigns.date_end`) that has no
+`exchange_rates` row for that date, oldest first, at most `--limit` per run.
+Campaigns with no end date or one in the future are ignored; two campaigns
+ending on the same day cost one request. It prints `Backfilled N of M missing
+dates.`, stops at the first failure (quota or network) and reports the date it
+stopped on, and says `Nothing to backfill.` when everything is covered.
 
-## Account settings
+**Each date costs one Open Exchange Rates request**, so mind the plan's monthly
+quota. To fill a fresh install: `php artisan rates:backfill --limit=100`,
+repeating until it reports nothing left. Both `rates:fetch` and `rates:backfill`
+call `FetchExchangeRatesAction`, which holds the hardened HTTP call and
+validation.
 
-`GET/PUT /account/settings` (auth and verified) lets a user edit their `name`,
-`pronoun` (optional) and `home_currency` (optional 3-letter code, stored
-upper-case). Only these fields are validated and written, so email, password
-and roles cannot be changed there. The dashboards convert pledges to the home
-currency using the service above.
+The `home_currency` choice lives on the profile page (see `profile.md`); the
+dashboards convert pledges to it using the service above.

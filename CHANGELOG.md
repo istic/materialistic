@@ -8,6 +8,14 @@ The kit has no tagged releases yet, so earlier entries are grouped by date.
 
 ## Unreleased
 
+### Changed
+
+- Parity fixes from a side-by-side review with the original: nearest-rate
+  fallback and `rates:backfill`, tabbed pledge list with home-currency values
+  and an arrival-date form, readable lateness chart, a profile page with email
+  and password change (`/account/settings` now redirects to `/profile`), and
+  the original's slimmer navigation.
+
 ### Added
 
 - Public pages (About, Colophon, Terms & Privacy, Cookies) and guest front

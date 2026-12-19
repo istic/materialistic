@@ -12,8 +12,27 @@ All routes require the `auth` and `verified` middleware.
 | `GET /campaigns/create` | Add a campaign by hand (`POST /campaigns` stores it) |
 | `GET /pledges/create?campaign=` | Add a pledge to a campaign (`POST /pledges` stores it) |
 | `GET /pledges/{pledge}/edit` | Edit a pledge (`PUT` updates, `DELETE` removes it) |
-| `PATCH /pledges/{pledge}/delivery` | Quick delivery update: `delivered` plus optional `date_delivered` |
-| `GET /my/projects` | The user's pledges, ordered by campaign name; `?status=waiting` or `?status=delivered` filters |
+| `GET /pledges/{pledge}/delivery` | Arrival form: Yes / Partially / No radios and a date input, today suggested |
+| `PATCH /pledges/{pledge}/delivery` | Delivery update: `delivered` plus `date_delivered` |
+| `GET /my/projects` | The "Campaigns" page: the user's pledges in three tabs, ordered by campaign name; `?status=waiting` (default), `complete` or `failed` (`delivered` is an alias for `complete`) |
+
+## The list
+
+Tabs with counts (one grouped query): **Waiting** is `No` or `Partially`,
+**Complete** is `Yes`, **Failed** is `Failed`. Columns: site (image for
+Kickstarter, Indiegogo and Fig, a text badge otherwise), name, status,
+**Concluded** (campaign end date, `-` when none), deadline (Original or
+Reasonable per the toggle), **Value** in the user's home currency (`-` when it
+cannot be converted) and actions: Arrived (opens the delivery form), Failed,
+Edit, and Reset on the Complete and Failed tabs.
+
+## Delivery form
+
+"Arrived" opens a form instead of stamping today's date, which would silently
+distort lateness for a past arrival. The date input is pre-filled with today as
+an editable suggestion. `date_delivered` is required for Yes and Partially
+("Say when it arrived.") and may not be in the future; No needs none and clears
+any stored date.
 
 ## Ownership
 
