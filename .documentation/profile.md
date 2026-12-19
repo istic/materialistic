@@ -41,6 +41,18 @@ Current password, new password and confirmation, using the shared
 CodeIgniter hash), rotates the remember token, keeps the user signed in and
 **leaves passkeys intact** (unlike a password *reset*, which revokes them).
 
+### Other sessions are signed out
+
+`bootstrap/app.php` enables Laravel's `authenticateSessions()`. After each request
+the middleware stores the user's current password hash in the session; a session
+whose stored hash no longer matches the account's hash is logged out. So changing
+the password, or resetting it, signs out **every other session** while the one
+that made the change stays signed in (it stores the new hash when the request
+finishes). This works with any session driver, including Redis, and is covered
+by `tests/Feature/SessionInvalidationTest.php`. Passkey sign-ins are unaffected:
+their session simply stores the hash on the first request. Passkeys themselves
+are untouched by a password change.
+
 Passkey-only users: an account always has a password column value, but someone
 who signed up with a passkey will not know it. The page points them to
 "Forgot your password" to set one first; the form cannot tell them apart.
