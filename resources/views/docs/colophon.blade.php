@@ -28,7 +28,8 @@ It's written using Sublime Text 3.</p>
 <p>Logos are almost always from the campaign in question.</p>
 
 <ul class="list-disc pl-6 space-y-2">
-    <li>Gift icon is by <a href="http://www.designcontest.com/" class="underline">Design Contest</a></li>
+    <li>Gift logo is by <a href="http://www.designcontest.com/" class="underline">Design Contest</a></li>
+    <li>Gift glyph in the favicon and app icons is by <a href="https://thenounproject.com/creator/sunrise-pj/" class="underline">sunrise-pj</a> from The Noun Project</li>
 </ul>
 
 <h2 class="text-lg font-semibold mt-6">Finale</h2>

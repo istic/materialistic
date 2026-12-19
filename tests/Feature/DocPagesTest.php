@@ -8,7 +8,8 @@ use function Pest\Laravel\getJson;
 
 test('it shows each doc page to a guest with its heading', function () {
     get('/docs/about')->assertOk()->assertSee('This is Material.Istic');
-    get('/docs/colophon')->assertOk()->assertSee('Colophon');
+    get('/docs/colophon')->assertOk()->assertSee('Colophon')
+        ->assertSee('https://thenounproject.com/creator/sunrise-pj/', false);
     get('/docs/cookies')->assertOk()->assertSee('Cookies');
     get('/docs/terms')->assertOk()->assertSee('Terms &amp; Conditions', false);
 });
