@@ -46,7 +46,7 @@ test('it has exactly the original seven navigation items on app pages', function
     $admin = User::factory()->create()->assignRole('admin');
 
     $html = be($admin)->get('/my/by-month')->assertOk()
-        ->assertSee('href="'.url('/my/stats').'" class="font-semibold">Materialistic</a>', false)
+        ->assertSee('href="'.url('/my/stats').'" class="font-semibold">'.e(config('app.name')).'</a>', false)
         ->assertSeeInOrder([
             'href="'.url('/my/stats').'" class="underline">Stats</a>',
             'href="'.url('/my/projects').'" class="underline">Campaigns</a>',
