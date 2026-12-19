@@ -21,10 +21,21 @@ the default currency.
 
 ## Bookmarklet
 
-The Settings page has an "Add to Materialistic" link to drag to the bookmarks
-bar. Run on a project page it reads, in the user's own browser, the canonical
-link, `og:title` and `og:image`, then opens the create page prefilled
+The **Add a campaign** page (as on the original's Campaigns page) has an "Add to
+Materialistic" link to drag to the bookmarks bar (`partials/bookmarklet.blade.php`).
+Run on a project page it reads, in the user's own browser, the canonical link,
+`og:title` and `og:image`, then opens the create page prefilled
 (`BookmarkletScript`). It makes no requests of its own.
+
+Browsers do not let a page create a bookmark from script (`window.external.AddFavorite`
+only ever worked in old Internet Explorer; Firefox removed `sidebar.addPanel`).
+So `resources/js/bookmarklet.js` catches a **click** on the link (running it on
+the add-campaign page would only reload that page), tries the legacy API where
+one exists, and otherwise copies the bookmarklet to the clipboard and shows the
+two-step install (bookmark the page with Ctrl+D or ⌘D, then paste the copied text
+as the address). If the clipboard is blocked, a read-only text box with the same
+code appears, selected. Dragging the link still works, since only the click is
+intercepted. The script loads on the add-campaign page only.
 
 ## Left to the user
 

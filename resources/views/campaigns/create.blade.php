@@ -4,8 +4,9 @@
             <input type="url" name="url" placeholder="https://www.kickstarter.com/projects/..." class="w-full border rounded p-2">
         </label>
         <button class="btn btn-default">Prefill the form</button>
-        <p class="text-xs text-gray-600">Or use the <a href="{{ route('profile') }}">bookmarklet on the Profile page</a> to prefill from the page you are looking at.</p>
     </form>
+
+    @include('partials.bookmarklet')
 
     <form method="POST" action="{{ route('campaigns.store') }}" class="space-y-3 max-w-lg border border-rule p-4 rounded">
         @csrf
@@ -26,4 +27,6 @@
         <label class="block text-sm">Country (2 letters) <input name="country" value="{{ old('country') }}" maxlength="2" required class="w-full border rounded p-2"></label>
         <button class="btn btn-primary">Add campaign</button>
     </form>
+
+    @vite('resources/js/bookmarklet.js')
 </x-layouts.app>

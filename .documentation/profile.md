@@ -12,9 +12,11 @@ deadline toggle, Profile); everything else lives here.
 2. **Password** (`PUT /profile/password`).
 3. **Passkeys**: the count and a link to `/account/passkeys` (which keeps its
    own password confirmation).
-4. **Add campaigns bookmarklet**.
-5. **Admin** link to `/admin/users`, only for users who can `admin.access`.
-6. **Log out**.
+4. **Admin** link to `/admin/users`, only for users who can `admin.access`.
+5. **Log out**.
+
+(The add-campaign bookmarklet used to be here; it now lives on the Add a campaign
+page, where it was in the original. See `adding-campaigns.md`.)
 
 ## Details and the email-change flow
 

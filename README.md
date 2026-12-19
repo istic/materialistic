@@ -39,8 +39,9 @@ add `--all` for exact rates for every date; each date costs one Open Exchange
 Rates request, so it needs `OPENEXCHANGERATES_APP_ID`). Until then
 pledges from before the earliest stored rate use the nearest rate.
 
-Users manage their details, email, password, passkeys, the add-campaign
-bookmarklet and (for admins) the `/admin/users` link on the `/profile` page.
+Users manage their details, email, password, passkeys and (for admins) the
+`/admin/users` link on the `/profile` page. The add-campaign bookmarklet is on
+the Add a campaign page.
 
 Plans and design docs live in `docs/superpowers/`.
 

@@ -23,13 +23,12 @@ test('it shows every profile section with the current values', function () {
     $user->passkeys()->create(['name' => 'Phone', 'credential_id' => 'two', 'credential' => []]);
 
     be($user)->get('/profile')->assertOk()
-        ->assertSeeInOrder(['Details', 'Password', 'Passkeys', 'Add campaigns', 'Admin', 'Log out'])
+        ->assertSeeInOrder(['Details', 'Password', 'Passkeys', 'Admin', 'Log out'])
         ->assertSee('value="Ada"', false)
         ->assertSee('value="ada@example.test"', false)
         ->assertSee('Ey (Spivak)')
         ->assertSee('You have 2 passkeys.')
         ->assertSee('href="'.url('/account/passkeys').'"', false)
-        ->assertSee('id="bookmarklet"', false)
         ->assertSee('href="'.url('/admin/users').'"', false)
         ->assertSee('action="'.url('/logout').'"', false);
 });

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Actions\AnalyseCampaignUrlAction;
 use App\Enums\CampaignStatus;
+use App\Support\BookmarkletScript;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -35,6 +36,10 @@ class CreateCampaignController
             $defaults['currency'] = $request->user()->home_currency;
         }
 
-        return view('campaigns.create', ['statuses' => CampaignStatus::cases(), 'defaults' => $defaults]);
+        return view('campaigns.create', [
+            'statuses' => CampaignStatus::cases(),
+            'defaults' => $defaults,
+            'bookmarklet' => BookmarkletScript::for(route('campaigns.create')),
+        ]);
     }
 }

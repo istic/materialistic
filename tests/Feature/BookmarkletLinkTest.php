@@ -5,10 +5,10 @@ use App\Models\User;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 
-test('it shows the bookmarklet link on the profile page', function () {
+test('it shows the bookmarklet link on the add campaign page', function () {
     actingAs(User::factory()->create());
 
-    get('/profile')
+    get('/campaigns/create')
         ->assertOk()
         ->assertSee('drag this to your bookmarks bar', false)
         ->assertSee('Add to Materialistic')
@@ -19,9 +19,9 @@ test('it shows the bookmarklet link on the profile page', function () {
 test('it renders a bookmarklet href that a browser decodes to exactly the intended script', function () {
     actingAs(User::factory()->create());
 
-    $html = get('/profile')->assertOk()->getContent();
+    $html = get('/campaigns/create')->assertOk()->getContent();
 
-    preg_match('/<a href="(javascript:[^"]*)" class="[^"]*" id="bookmarklet">/', (string) $html, $matches);
+    preg_match('/<a href="(javascript:[^"]*)" class="[^"]*" id="bookmarklet"[^>]*>/', (string) $html, $matches);
 
     expect($matches)->toHaveCount(2);
 
@@ -37,8 +37,8 @@ test('it renders a bookmarklet href that a browser decodes to exactly the intend
 });
 
 test('it keeps guests and unverified users away from the bookmarklet', function () {
-    get('/profile')->assertRedirect('/login');
+    get('/campaigns/create')->assertRedirect('/login');
 
     actingAs(User::factory()->unverified()->create());
-    get('/profile')->assertRedirect('/email/verify');
+    get('/campaigns/create')->assertRedirect('/email/verify');
 });

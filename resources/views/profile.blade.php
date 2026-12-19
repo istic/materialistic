@@ -44,13 +44,6 @@
         <p><a href="{{ route('account.passkeys') }}" class="text-sm">Manage passkeys</a></p>
     </div>
 
-    <div class="space-y-2 max-w-lg border border-rule p-4 rounded">
-        <h2 class="font-semibold">Add campaigns from the page you are looking at</h2>
-        <p class="text-sm">On a project page, click the bookmark to prefill the add-campaign form. Nothing is fetched by this site: it only reads the page's title, image and canonical link in your browser.</p>
-        <p><a href="{{ $bookmarklet }}" class="btn btn-primary" id="bookmarklet">Add to Materialistic</a></p>
-        <p class="text-xs text-gray-600">To install it, drag this to your bookmarks bar.</p>
-    </div>
-
     @can('admin.access')
         <div class="space-y-2 max-w-lg border border-rule p-4 rounded">
             <h2 class="font-semibold">Admin</h2>
