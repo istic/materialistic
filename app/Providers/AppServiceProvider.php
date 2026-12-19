@@ -3,7 +3,6 @@
 namespace App\Providers;
 
 use App\Services\CurrencyConversionService;
-use App\Sources\CampaignSourceRegistry;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Support\ServiceProvider;
@@ -16,9 +15,6 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(CurrencyConversionService::class);
-
-        // Drivers are added to this list as they are written (Indiegogo, Fig, Kickstarter).
-        $this->app->singleton(CampaignSourceRegistry::class, fn ($app) => new CampaignSourceRegistry([]));
     }
 
     /**
