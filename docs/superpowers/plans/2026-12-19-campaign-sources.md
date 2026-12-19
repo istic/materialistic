@@ -1,141 +1,97 @@
-# Materialistic Laravel Rebuild: Plan 5 (Campaign Sources / Scrapers) Implementation Plan
+# Materialistic Laravel Rebuild: Plan 5 (Adding Campaigns Without Scrapers) Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Paste a Kickstarter, Indiegogo or Fig project URL and have the campaign created from the site's data, with a reward picker on the pledge form; anything unsupported or failing falls back to the manual form.
+**Goal:** Make adding a campaign quick and low-maintenance without the server ever fetching a third-party page: pasting a project URL prefills the form (site guessed from the host, name from the URL slug), and a browser bookmarklet prefills it from the page the user is already looking at.
 
-**Architecture:** A `CampaignSource` interface with one driver per site (`KickstarterSource`, `IndiegogoSource`, `FigSource`), a `CampaignSourceRegistry` that maps an exact hostname to a driver, `ResolveCampaignAction` (URL to `Campaign`, reusing an existing row for the same canonical URL), and `FetchCampaignRewardsAction` (cached, fail-soft). Drivers use Laravel's Http client with timeouts and **no redirects**, and are tested with `Http::fake()` and inline fixtures.
+**Why not scrapers (evidence, checked 2026-12-19):** the original plan was a driver per site (Kickstarter, Indiegogo, Fig). Probing the sites with a plain, honestly-identified request: Kickstarter, Indiegogo (page and `private_api`) and Backerkit all return **HTTP 403 with a Cloudflare bot challenge**; Fig answers **525** (its origin TLS is broken, the site looks dead). The production branch that was actually running (`feature/backerkit` on GitHub, 2023-2026) reached the same conclusion: its commit "Defeat in the war against Kickstarter & Fig" and the controller message "We have lost the war on Kickstarter. Alas." disable Kickstarter, its Kickstarter fetcher only reads a hand-saved cache file, and its unfinished Backerkit driver still contains a `die($name)` debugging line. Defeating a bot challenge (headless browsers, proxies, solvers) means evading the sites' protections; we are not building that. The browser-side approach below works because the user's own browser, which has already passed the challenge, supplies the details.
 
-**Honest limits (decided earlier: "port behind an interface, verify later"):** the parsers are ported from the old app's code, which targeted these sites' formats from several years ago (Kickstarter `window.current_project`, Indiegogo `private_api/campaigns/{slug}`, Fig `FIG_CACHE`). **None of them has been checked against the live sites**, and the old Kickstarter search flow (`search.json`) and its SOCKS proxy (`PROXY_*` constants, never in the repo) are not ported. Every driver therefore fails soft: any fetch/parse failure becomes a `CampaignSourceException` and the user lands on the manual form with a message. Live verification is a separate follow-up (see Task 6).
+**Architecture:** `AnalyseCampaignUrlAction` (pure: URL in, canonical URL + site + suggested name out, no HTTP); `CreateCampaignController` prefill from validated query parameters (all output escaped); `CreateCampaignAction` derives `site` and the canonical URL itself (never from user input); `BookmarkletScript` builds a static `javascript:` snippet that reads `og:*` / canonical metadata and opens the prefilled form; the account settings page shows the draggable bookmarklet. No registry, no drivers, no reward picker (rewards needed scraping and are dropped; the old picker is documented as removed).
 
-**Security:** this feature makes the server fetch user-supplied URLs. Rules, each with a test: only `http`/`https`; the host must equal one of a driver's exact hostnames (no suffix matching, no IP literals, no ports other than default); the URL actually fetched is rebuilt from the parsed host and path (never the raw input); redirects are disabled; response size is bounded; query strings and fragments are dropped; the user only sees a generic message, never the upstream body.
+**Security:** nothing user-supplied is ever fetched server-side. Campaign URLs and photo URLs must be `http`/`https` only (`url:http,https`; a stored `javascript:` URL is a stored-XSS vector once rendered as a link). Prefill values are only form defaults, rendered through `{{ }}`. The bookmarklet carries only this app's own create-page URL.
 
-**Tech Stack:** Laravel 13 Http client, Pest 4 (`test('it ...')`, `Pest\Laravel` functions, no helpers/beforeEach, factories for models, `Http::fake()` + `Http::preventStrayRequests()`), Blade.
+**Tech Stack:** Laravel 13, Blade, Pest 4 (`test('it ...')`, `Pest\Laravel` functions, no helpers/beforeEach, factories for models), Biome for any JS.
 
-**Spec:** `docs/superpowers/specs/2026-12-18-laravel-rebuild-design.md`. **Conventions:** `.ai/guidelines/*.md`, `.claude/skills/laravel-best-practices` (http-client: explicit `timeout` and `connectTimeout`, `retry` with backoff, `throw()`, `Http::fake`/`preventStrayRequests` in tests).
+**Spec:** `docs/superpowers/specs/2026-12-18-laravel-rebuild-design.md` (its "scrapers behind an interface" decision is superseded by this plan; Task 5 updates it). **Conventions:** `.ai/guidelines/*.md`, `.claude/skills/laravel-best-practices`.
 
-Working directory: `/home/aquarion/code/istic/materialistic`. Before every commit: `git branch --show-current` must print `laravel-rebuild`; run the full CI set `composer lint:check && composer stan && npx biome ci resources/ && composer test` (plus `npm run build` when views/JS change). Commit messages end with `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`. Never stage `.claude/settings.json`. Mark fake-secret fixtures with `// pragma: allowlist secret` (the detect-secrets hook also flags `'password' => '...'`-style lines).
+Working directory: `/home/aquarion/code/istic/materialistic`. Before every commit: `git branch --show-current` must print `laravel-rebuild`; run the full CI set `composer lint:check && composer stan && npx biome ci resources/ && composer test` (plus `npm run build` when views/JS change). Commit messages end with `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`. Never stage `.claude/settings.json`. The detect-secrets hook flags credential-looking strings (including `'password' => '...'` and `user:pass@` URLs): build such strings by concatenation and mark the line `// pragma: allowlist secret`.
 
 ---
 
 ## File structure
 
-- `app/Sources/{CampaignSource,CampaignData,Reward,CampaignSourceRegistry,CampaignSourceException,UnsupportedCampaignUrlException}.php`
-- `app/Sources/{KickstarterSource,IndiegogoSource,FigSource}.php`
-- `app/Actions/{ResolveCampaignAction,FetchCampaignRewardsAction}.php`
-- `app/Http/Controllers/StoreCampaignFromUrlController.php`; `app/Http/Requests/StoreCampaignFromUrlRequest.php`; `routes/web.php`; `app/Providers/AppServiceProvider.php` (registry binding); `config/services.php`; `.env.example`
-- `resources/views/campaigns/create.blade.php` (URL box); `resources/views/pledges/_form.blade.php` (reward picker); `resources/js/rewards.js`; `vite.config.js`
-- `.documentation/campaign-sources.md`
+- `app/Actions/AnalyseCampaignUrlAction.php`; `app/Actions/CreateCampaignAction.php` (modified)
+- `app/Http/Requests/StoreCampaignRequest.php` (modified); `app/Http/Controllers/CreateCampaignController.php` (modified)
+- `resources/views/campaigns/create.blade.php` (modified); `resources/views/account/settings.blade.php` (modified)
+- `app/Support/BookmarkletScript.php` (or `app/Actions/BuildBookmarkletAction.php`, see Task 4); `app/Http/Controllers/ShowAccountSettingsController.php` (modified)
+- `.documentation/adding-campaigns.md`; `CHANGELOG.md`; spec update
 - Tests under `tests/Feature/` and `tests/Unit/`
 
 ---
 
-### Task 1: Source contract, registry and the resolve action
+### Task 1: Remove the abandoned scraper code
 
-**Files:**
-- Create: `app/Sources/*` (contract files only, no drivers), `app/Actions/ResolveCampaignAction.php`, `tests/Feature/ResolveCampaignActionTest.php`, `tests/Unit/CampaignSourceRegistryTest.php`
-- Modify: `app/Providers/AppServiceProvider.php`
+Commit `7190b42` ("Add campaign source contract, registry and resolver", unpushed) and an untracked half-written `app/Sources/IndiegogoSource.php` came from the superseded design.
 
-Contract (write exactly):
-
-```php
-// app/Sources/CampaignSource.php
-interface CampaignSource
-{
-    /** Exact hostnames this driver serves, lowercase, e.g. ['www.kickstarter.com']. */
-    public function hosts(): array;
-
-    /** The canonical project URL for $url (scheme+host+path only), or null if it is not a project URL for this site. */
-    public function canonicalUrl(string $url): ?string;
-
-    /** @throws CampaignSourceException */
-    public function fetch(string $canonicalUrl): CampaignData;
-
-    /** @return list<Reward> @throws CampaignSourceException */
-    public function rewards(string $canonicalUrl): array;
-}
-```
-`CampaignData` (readonly): `site, name, url, target (float), pledged (float), currency, status (CampaignStatus), creator, category, photo (?string), country, backerCount (int), dateStart (?Carbon), dateEnd (?Carbon)` plus `toAttributes(): array` returning the `Campaign` fillable keys (`site`, `name`, `url`, `target`, `pledged`, `currency`, `status`, `creator`, `category`, `photo`, `country`, `backer_count`, `date_start`, `date_end`, `date_checked` = `now()`). `Reward` (readonly): `id (string), title, description, minimum (float), estimatedDelivery (?Carbon)`. `CampaignSourceException extends RuntimeException`; `UnsupportedCampaignUrlException extends RuntimeException` (its message is shown to the user).
-
-`CampaignSourceRegistry`: constructed with `iterable<CampaignSource> $sources`; `for(string $url): ?CampaignSource` parses with `parse_url`; returns `null` unless scheme is `http`/`https`, `port` is null, no `user`/`pass`, and the lowercased host is **exactly** in some driver's `hosts()`. Bind it in `AppServiceProvider::register()` as a singleton built from the driver classes registered so far (this task: an empty list; Tasks 2-4 add each driver to the list).
-
-`ResolveCampaignAction::execute(string $url): Campaign`:
-1. `$source = registry->for($url)` or throw `UnsupportedCampaignUrlException("Sorry, I can't grab data from that address automatically (supported: Kickstarter, Indiegogo, Fig). Add it by hand.")`.
-2. `$canonical = $source->canonicalUrl($url)` or throw `UnsupportedCampaignUrlException("That doesn't look like a project page.")`.
-3. Return `Campaign::where('url', $canonical)->first()` if present (no network).
-4. Otherwise `Campaign::create($source->fetch($canonical)->toAttributes())`.
-
-- [ ] **Step 1: Failing tests.** `tests/Unit/CampaignSourceRegistryTest.php` builds the registry with an anonymous-class fake driver whose `hosts()` returns `['www.example-ks.test']` and asserts: exact host matches (also uppercase host and `http`), and these return `null`: `https://www.example-ks.test.evil.test/p`, `https://evil.test/www.example-ks.test`, `https://sub.www.example-ks.test/p`, `https://www.example-ks.test:8080/p`, a URL with a username and password embedded before the host (build it in the test as `'https://'.'someone'.':'.'secret'.'@www.example-ks.test/p'` and mark the line `// pragma: allowlist secret`), `ftp://www.example-ks.test/p`, `http://169.254.169.254/latest`, `http://127.0.0.1/`, `javascript:alert(1)`, `not a url`, and the empty string. `tests/Feature/ResolveCampaignActionTest.php` uses the same style of fake driver bound into a registry (instantiate `ResolveCampaignAction` with it): (a) unsupported host throws `UnsupportedCampaignUrlException` and **makes no HTTP call** (`Http::preventStrayRequests()`); (b) a non-project URL on a supported host throws the second message; (c) an existing campaign with the canonical URL is returned and `fetch` is never called (fake driver counts calls); (d) a new URL calls `fetch` once, creates the campaign with `date_checked` set and returns it; (e) a `CampaignSourceException` from `fetch` propagates and creates nothing. Write them in full in the project's style; no helper functions (declare the fake driver class inline in each test via `new class implements CampaignSource {...}`).
-- [ ] **Step 2: Run, expect FAIL. Step 3: Implement** as specified. **Step 4: Run, expect PASS**; full CI set. **Step 5: Commit** (`🎇 Add campaign source contract, registry and resolver`).
+- [ ] **Step 1:** `git branch --show-current` (must be `laravel-rebuild`); confirm `git log origin/laravel-rebuild..HEAD` lists `7190b42` (so it is unpushed) and nothing else unexpected.
+- [ ] **Step 2:** `git revert --no-edit 7190b42` (a revert commit, not a history rewrite). Then delete the untracked leftover: `rm app/Sources/IndiegogoSource.php` and `rmdir app/Sources` if empty. `git status` must show a clean tree except `.claude/settings.json`.
+- [ ] **Step 3:** Confirm `app/Providers/AppServiceProvider.php` no longer references `CampaignSourceRegistry`, and run the full CI set. Expected: green, 143 tests.
+- [ ] **Step 4:** Amend nothing; the revert commit message stays as generated plus the Co-Authored-By line (use `git commit --amend` only if the trailer is missing, and only on this unpushed revert).
 
 ---
 
-### Task 2: Indiegogo driver
-
-Ported from `Indiegogo.php` (old code read `https://www.indiegogo.com/private_api/campaigns/{slug}` and used `response.title`, `goal`/`collected_funds` in cents, `contributions_count`, `funding_started_at`/`funding_ends_at`, `owner_name`, `currency.iso_code`, `category.text`, `video_overlay_url`, `country_code_alpha_2`, and `perks[]` with `id`, `label`, `description`, `amount`, `estimated_delivery_date`).
+### Task 2: Analyse a campaign URL (pure)
 
 **Files:**
-- Create: `app/Sources/IndiegogoSource.php`, `tests/Feature/IndiegogoSourceTest.php`
-- Modify: `app/Providers/AppServiceProvider.php` (add the driver to the registry list)
+- Create: `app/Actions/AnalyseCampaignUrlAction.php`, `tests/Unit/AnalyseCampaignUrlActionTest.php`
 
-Behaviour: `hosts()` = `['www.indiegogo.com', 'indiegogo.com']`; `canonicalUrl()` accepts paths `/projects/{slug}` and `/projects/{slug}/...`, returns `https://www.indiegogo.com/projects/{slug}` (slug restricted to `[A-Za-z0-9_-]+`, anything else returns null). `fetch()` GETs `https://www.indiegogo.com/private_api/campaigns/{slug}` through a shared pending request: `Http::timeout(10)->connectTimeout(5)->retry(2, 500, throw: false)->withOptions(['allow_redirects' => false])->acceptJson()->withUserAgent('Materialistic/1.0 (+https://github.com/istic/materialistic)')`, treats any non-2xx, non-JSON or missing `response` object as `CampaignSourceException('Indiegogo returned an unexpected response.')`, and maps: money = cents / 100; status = `successful` if now is after `funding_ends_at`, `live` if after `funding_started_at`, else `suspended` (the old rule; unparsable dates give `suspended`); dates parsed with `Carbon::parse` (null on failure); `backerCount` from `contributions_count`. `rewards()` fetches the same document and maps `perks` (`minimum` = `amount`, title = `label`, estimated delivery from `estimated_delivery_date`; skip malformed perks).
+`execute(string $url): ?array{url: string, site: string, name: string}`. Rules:
+- Trim; `parse_url`; return `null` unless scheme is `http` or `https` and a host is present; reject userinfo (`user`/`pass`) and over-long input (>2048).
+- `url`: `scheme://host` (host lowercased) + path with a trailing slash removed; query and fragment dropped. Keep the scheme as given.
+- `site` from the host with an optional leading `www.` removed: `kickstarter.com` => `kickstarter`, `indiegogo.com` => `indiegogo`, `fig.co` => `fig`, `backerkit.com` => `backerkit`, anything else => `manual`. Exact match only: `kickstarter.com.evil.test` and `notkickstarter.com` are `manual`.
+- `name`: the suggested name from the path: for Kickstarter `/projects/{creator}/{slug}` the `{slug}`; for Indiegogo/Backerkit `/projects/{slug}`; Fig `/{slug}`; unknown hosts the last non-empty path segment; then dashes/underscores become spaces and the result is title-cased (`Str::of(...)->replace(['-', '_'], ' ')->title()`), `''` when there is no usable segment.
 
-- [ ] **Step 1: Failing tests** (`Http::preventStrayRequests()` + `Http::fake([...])` with an inline fixture array shaped like the old API response; HAND-COMPUTE expected values, freeze time with `Carbon::setTestNow`): maps every field including cents to units and the three status cases; builds the request URL from the slug only (assert with `Http::assertSent` that the URL is exactly `https://www.indiegogo.com/private_api/campaigns/my-slug` and the `User-Agent` header is set, and that a query string such as `?utm=1&x=../../etc` in the input never reaches the request); `canonicalUrl` accepts `/projects/my-slug/` and `/projects/my-slug/x`, rejects `/pages/foo`, `/projects/` and `/projects/a b`; a 500, a 302, a non-JSON body and a JSON body without `response` each throw `CampaignSourceException` (and a 302 is **not followed**: fake a `Location` header pointing at `http://127.0.0.1/` and assert nothing but the first request was sent); rewards map `perks` and skip a perk without an `amount`.
-- [ ] **Step 2: Run, expect FAIL. Step 3: Implement. Step 4: Run, expect PASS**; full CI set. **Step 5: Commit** (`🎇 Add Indiegogo campaign source`).
+- [ ] **Step 1: Failing unit tests** (hand-computed expectations): each site's canonical URL, site and name (`https://www.kickstarter.com/projects/some-creator/cool-game-2/description?ref=x#top` => url `https://www.kickstarter.com/projects/some-creator/cool-game-2/description`, site `kickstarter`, name `Description`; decide whether to trim known trailing sub-pages like `/description` and `/posts` from the path for known sites, implement the decision and test it: it should, because the canonical project URL is `/projects/{creator}/{slug}`); host case (`HTTPS://WWW.KICKSTARTER.COM/...`); apex vs `www.`; trailing slash; unknown host => `manual`; look-alike hosts => `manual`; `null` for `javascript:alert(1)`, `ftp://x.test/a`, `not a url`, `''`, a URL with embedded username and password (built by concatenation with the pragma), and a 3000-character URL.
+- [ ] **Step 2: Run, expect FAIL. Step 3: Implement. Step 4: Run, expect PASS**; full CI set. **Step 5: Commit** (`🎇 Analyse campaign URLs for site and name`).
 
 ---
 
-### Task 3: Fig driver
-
-Ported from `Fig.php`. The old driver fetched the project page and parsed inline script blocks of the form `FIG_CACHE["campaign"] = {...};` (regexes `#<script>(FIG_CACHE.*?)</script>#s` then `#FIG_CACHE\["(.*?)"\] \= (.*?);$#sm`), reading `campaign.title`, `goal_no_cents`, `total_pledged_cents`, `total_fans`, `ended`, `success`, `company.name`, `currency`, `featured_image_url`, `start_timestamp`, `end_timestamp`, and `reward_bundles[]` (`id`, `name`, `description`, `price_cents`, `delivery_year`, `delivery_month`). Fixed old values: category "Computer Games", country "US". (The old code also had a bug reading `$project->state`, which does not exist; do not port it.)
+### Task 3: Prefill and canonical storage
 
 **Files:**
-- Create: `app/Sources/FigSource.php`, `tests/Feature/FigSourceTest.php`
-- Modify: `app/Providers/AppServiceProvider.php`
-
-Behaviour: `hosts()` = `['www.fig.co', 'fig.co']`; `canonicalUrl()` accepts `/{slug}` and `/{slug}/...` style project paths (first path segment `[A-Za-z0-9_-]+`; reject empty and reserved first segments such as `login`, `search`, `about`), returns `https://www.fig.co/{slug}`; `fetch()` GETs the canonical URL with the same hardened pending request (no redirects, 10s timeout, bounded body: reject bodies over 2 MB with `CampaignSourceException`), extracts the `FIG_CACHE` assignments with the old regexes (both tolerant of surrounding whitespace), JSON-decodes each value, requires a `campaign` object, and maps: `target` = `goal_no_cents`, `pledged` = `total_pledged_cents / 100`, status = `successful` if `ended && success`, `failed` if `ended && !success`, else `live`, dates via `Carbon::parse`, creator = `company.name`. `rewards()` maps `reward_bundles` (minimum = `price_cents / 100`, estimated delivery = first day of `delivery_year`-`delivery_month`, skipping bundles missing either).
-
-- [ ] **Step 1: Failing tests** with an inline HTML fixture containing the `<script>FIG_CACHE["campaign"] = {...};\nFIG_CACHE["reward_bundles"] = [...];</script>` assignments: field mapping and the three states; a page without `FIG_CACHE`, with malformed JSON, with no `campaign` key, a 404, a redirect (not followed) and an oversized body each throw `CampaignSourceException`; the request goes only to `https://www.fig.co/{slug}` (assert with `Http::assertSent`); `canonicalUrl` accepts `https://fig.co/my-game?ref=x#top` as `https://www.fig.co/my-game` and rejects `/login`, `/` and `/a/b/../../etc`; rewards map the bundles and skip an incomplete one.
-- [ ] **Step 2: Run, expect FAIL. Step 3: Implement. Step 4: Run, expect PASS**; full CI set. **Step 5: Commit** (`🎇 Add Fig campaign source`).
-
----
-
-### Task 4: Kickstarter driver
-
-Ported from `Kickstarter.php`: the old project-page flow read the page and extracted `window.current_project = "(.*)"` (a JSON blob that is HTML-entity-encoded and backslash-escaped: the old code did `html_entity_decode(stripslashes(...))`), and the old object mapping used `name`, `goal`, `pledged`, `backers_count`, `state`, `creator.name`/`creator.slug`, `currency`, `category.name`, `photo.med`, `country`, `created_at` and `deadline` (unix timestamps), and for rewards the same blob's `rewards[]` (`id`, `title`, `description`, `minimum`, `estimated_delivery_on` unix). Canonical URL: `https://www.kickstarter.com/projects/{creator}/{slug}`. The old `search.json` search and the SOCKS proxy are **not** ported. Proxy support is optional config: `services.scraper.proxy` (env `SCRAPER_PROXY`: a `socks5://` proxy URL, credentials included if the proxy needs them; default null), passed to the Http client as `withOptions(['proxy' => ...])` only when set, and shared by all three drivers through one place (a small `ScraperHttp` factory class in `app/Sources/` that returns the hardened pending request; refactor Indiegogo/Fig to use it in this task and keep their tests green).
-
-**Files:**
-- Create: `app/Sources/KickstarterSource.php`, `app/Sources/ScraperHttp.php`, `tests/Feature/KickstarterSourceTest.php`
-- Modify: `app/Sources/{IndiegogoSource,FigSource}.php` (use `ScraperHttp`), `app/Providers/AppServiceProvider.php`, `config/services.php`, `.env.example`
-
-Behaviour: `hosts()` = `['www.kickstarter.com', 'kickstarter.com']`; `canonicalUrl()` accepts `/projects/{creator}/{slug}` (+ trailing paths like `/description`), both segments `[A-Za-z0-9_-]+`, else null; `fetch()` loads the canonical URL and parses the blob (apply `html_entity_decode` then `stripslashes`, then `json_decode`; any failure, a missing blob or non-array decode throws `CampaignSourceException`); status maps Kickstarter `state` values `live`, `successful`, `failed`, `canceled`, `suspended` to `CampaignStatus` (unknown states throw); money is not divided; timestamps via `Carbon::createFromTimestamp`; creator slug fallback to `creator.id` is unnecessary (the canonical URL comes from the input). `rewards()` reuses the same page parse.
-
-- [ ] **Step 1: Failing tests** with an inline HTML fixture built the way the old page encoded it (assemble the JSON, run it through `addslashes` and `htmlentities` in the test to create the `window.current_project = "..."` line; hand-write the expected mapped values): full field mapping and each state; unknown state, missing blob, garbage blob, 403 (blocked), redirect (not followed) and over-size body each throw `CampaignSourceException`; canonical URL rules (`/projects/a/b/description` ok, `/projects/a` and `/discover/x` null, query and fragment dropped); the proxy option reaches the request only when `services.scraper.proxy` is set (assert via `Http::assertSent` and the request's options, or by testing `ScraperHttp` directly); rewards map `rewards[]` with unix delivery dates and skip entries without a numeric `minimum`.
-- [ ] **Step 2: Run, expect FAIL. Step 3: Implement. Step 4: Run, expect PASS** (Indiegogo and Fig tests too); full CI set. **Step 5: Commit** (`🎇 Add Kickstarter campaign source`).
-
----
-
-### Task 5: Add from URL, and the reward picker
-
-**Files:**
-- Create: `app/Http/Requests/StoreCampaignFromUrlRequest.php`, `app/Http/Controllers/StoreCampaignFromUrlController.php`, `app/Actions/FetchCampaignRewardsAction.php`, `resources/js/rewards.js`, `tests/Feature/CampaignFromUrlTest.php`, `tests/Feature/CampaignRewardsTest.php`
-- Modify: `routes/web.php`, `resources/views/campaigns/create.blade.php`, `resources/views/pledges/_form.blade.php`, `app/Http/Controllers/CreatePledgeController.php`, `app/Http/Controllers/EditPledgeController.php`, `vite.config.js`
+- Modify: `app/Http/Controllers/CreateCampaignController.php`, `app/Http/Requests/StoreCampaignRequest.php`, `app/Actions/CreateCampaignAction.php`, `resources/views/campaigns/create.blade.php`
+- Create: `tests/Feature/CampaignPrefillTest.php` (and extend `tests/Feature/CampaignCreateTest.php` only where an existing assertion must change)
 
 Behaviour:
-- `POST /campaigns/from-url` (auth+verified group, name `campaigns.from-url`): `StoreCampaignFromUrlRequest` validates `source_url` (`required`, `string`, `max:2048`; the Action does the host checks). Controller catches `UnsupportedCampaignUrlException` and `CampaignSourceException` and redirects to `campaigns.create` with input and an error on `source_url` (the supported-sites message, or "Couldn't read that page. Add it by hand below." for source failures; **never** the upstream body or exception detail; report the exception with `report($e)`). Success redirects to `pledges.create?campaign={id}`.
-- The "Add a campaign" page gets a URL box above the manual form ("Grab it from a Kickstarter, Indiegogo or Fig URL") posting to that route.
-- `FetchCampaignRewardsAction::execute(Campaign): array` (list of `Reward`): finds the driver via the registry for `$campaign->url`; returns `[]` for unsupported/manual campaigns or on any `CampaignSourceException` (after `report()`); caches successful results with `Cache::remember("campaign-rewards.{$campaign->id}", now()->addHour(), ...)` (failures are not cached beyond 5 minutes so a transient error does not hide rewards for an hour).
-- `CreatePledgeController` and `EditPledgeController` pass `rewards` to the view. When non-empty, `_form.blade.php` shows a "Select your reward" `<select>` whose options carry `data-tier`, `data-value`, `data-description`, `data-promised` (estimated delivery date) and `data-reasonable` (estimated delivery + 28 days, the old app's "reasonable" cushion); `resources/js/rewards.js` (Biome-formatted, loaded via `@vite` and listed in `vite.config.js`) copies the selected option's data into the form fields `backing_tier`, `value`, `description`, `date_promised`, `date_reasonable` (only overwriting on an explicit selection). All values reach the DOM through `{{ }}`-escaped `data-*` attributes.
+- `GET /campaigns/create` accepts optional query parameters `url`, `name`, `photo` (also `creator`, `category`). The controller builds defaults with `Validator::make($request->query(), rules)->valid()` (rules: `url` => `url:http,https|max:2048`, `photo` => `url:http,https|max:2048`, `name`/`creator`/`category` => `string|max:255`); invalid parameters are silently dropped, never an error page. When `url` is given, `AnalyseCampaignUrlAction` supplies the canonical `url` and, only if `name` was not given, the suggested `name`. The user's `home_currency` is the default `currency` (when set). Defaults reach the view as an array; the form uses `old('field', $defaults['field'] ?? '')`.
+- The create page gets a small GET form at the top: "Paste a project URL" (`name="url"`) that reloads the page prefilled (`method="GET"`, action `campaigns.create`), plus a hint pointing at the bookmarklet on the Settings page (Task 4 adds that link; use plain text until then).
+- The manual form gains a hidden `photo` field carrying the prefilled `photo` value (validated).
+- `StoreCampaignRequest`: `url` => `required|url:http,https|max:255`, new `photo` => `nullable|url:http,https|max:1024` (`campaigns.photo` is `varchar(255)`: keep it ≤ 255, adjust to `max:255`).
+- `CreateCampaignAction`: runs `AnalyseCampaignUrlAction` on the submitted URL; uses the canonical URL for the `firstOrCreate` lookup **and** for storage; sets `site` from the analysis (never from a request field); a URL the analysis rejects falls back to the validated input with `site` `manual` (cannot happen for `url:http,https`, but keep it total).
 
-- [ ] **Step 1: Failing tests.** `CampaignFromUrlTest` (bind a fake driver into the registry in the test, e.g. `app()->instance(CampaignSourceRegistry::class, new CampaignSourceRegistry([$fake]))`; `Http::preventStrayRequests()`): success creates the campaign and redirects to `/pledges/create?campaign=<id>`; a second submission of the same URL (different query string/fragment) reuses it without calling `fetch` again; an unsupported host redirects back with the supported-sites error and no HTTP call; a driver that throws leaves no campaign and shows the generic message and **not** the exception text; a missing/over-long `source_url` fails validation; a `javascript:` and a `http://169.254.169.254/` URL are rejected as unsupported; guests and unverified users are redirected. `CampaignRewardsTest`: the action returns the driver's rewards, caches them (second call does not hit the fake driver), returns `[]` for a manual campaign and when the driver throws (and reports it); the pledge create page renders the `<select>` with escaped data attributes (put `"><script>` in a reward title and assert it is escaped) and renders no `<select>` when there are no rewards.
-- [ ] **Step 2: Run, expect FAIL. Step 3: Implement. Step 4: Run, expect PASS**; full CI set including `npm run build` and `npx biome ci resources/`. **Step 5: Commit** (`🎇 Add campaigns from URL and a reward picker`).
+- [ ] **Step 1: Failing tests** (`CampaignPrefillTest`, all HAND-COMPUTED): prefill from `?url=...&name=...` renders those values in the inputs, escaped (put `"><script>alert(1)</script>` in `name` and assert it is not rendered raw); prefill from only a Kickstarter URL suggests the slug-based name and canonical URL; an invalid `photo` (`javascript:alert(1)`) and an over-long `name` are dropped without an error; `home_currency` becomes the default currency; guests/unverified are redirected. Store tests: a submitted Kickstarter URL with `?ref=x#y` is stored canonical with `site` `kickstarter`; submitting the same URL again with a different query string **reuses** the campaign and redirects to its pledge form (no duplicate); an unknown host is stored with `site` `manual`; a `javascript:alert(1)` URL and a `data:` URL fail validation and create nothing; a `photo` of `javascript:...` fails validation; a smuggled `site` field in the request is ignored (the stored `site` still comes from the URL).
+- [ ] **Step 2: Run, expect FAIL. Step 3: Implement. Step 4: Run, expect PASS** (existing `CampaignCreateTest` must stay green; adjust a test only where the new canonical-URL behaviour legitimately changes its expectation, and say so in the commit message); full CI set including `npm run build`. **Step 5: Commit** (`🎇 Prefill and canonicalise the add-campaign form`).
 
 ---
 
-### Task 6: Docs, changelog, push, and the live-verification follow-up
+### Task 4: The bookmarklet
 
-- [ ] **Step 1:** `.documentation/campaign-sources.md` (per `.ai/guidelines/documentation.md`): the flow, the security rules (exact hosts, no redirects, bounded body, fail-soft), how to add a driver, `SCRAPER_PROXY`, and an explicit **"Not verified against the live sites"** section listing, per driver, the page/API shape it expects and a manual verification checklist (paste a real URL for each site on a dev instance, compare each mapped field with the site, check the reward picker).
-- [ ] **Step 2:** CHANGELOG entry under Unreleased/Added: "Campaign sources: create campaigns from Kickstarter, Indiegogo and Fig URLs, and pick rewards when adding a pledge (parsers ported from the old app, not yet verified against the live sites)."
-- [ ] **Step 3:** Full CI set + `composer audit` + `npm audit`. Expected: all green.
-- [ ] **Step 4:** Commit (`📖 Document campaign sources`), `git push origin laravel-rebuild`, then poll `gh pr checks 9` until `test` and `build-and-push` finish and report their conclusions. `deploy-staging` is known to fail with "missing server host": do not change workflows or repo variables.
-- [ ] **Step 5 (report, not code):** state plainly in your report which parts are unverified against live sites.
+**Files:**
+- Create: `app/Support/BookmarkletScript.php`, `tests/Unit/BookmarkletScriptTest.php`, `tests/Feature/BookmarkletSettingsTest.php`
+- Modify: `app/Http/Controllers/ShowAccountSettingsController.php`, `resources/views/account/settings.blade.php`, `resources/views/campaigns/create.blade.php` (link the hint to Settings)
+
+`BookmarkletScript::for(string $createUrl): string` returns a single-line `javascript:` URL that, when run on a project page, collects (each optional, truncated to 255/2048 chars): canonical URL (`link[rel=canonical]` href, else `location.href`), title (`meta[property="og:title"]` content, else `document.title`), image (`meta[property="og:image"]` content), then does `location.href = <createUrl> + '?' + new URLSearchParams({url, name, photo})`. The create URL is injected with `json_encode` (so it can never break out of the string literal). It uses no external script, no `eval`, no network calls, and reads nothing but those metadata tags.
+
+- [ ] **Step 1: Failing tests.** Unit: the output starts with `javascript:`, contains the create URL exactly once, survives a hostile `$createUrl` like `https://x.test/'";alert(1);//` (the string literal stays closed: assert that after decoding, removing the one JSON-encoded occurrence leaves no unescaped quote from the input), contains none of `eval(`, `fetch(`, `XMLHttpRequest`, `<script`, and contains a newline-free body. Feature: the settings page shows a link whose `href` is that bookmarklet (assert the `href` attribute contains `javascript:` and `og:title`) with the instructions "drag this to your bookmarks bar", rendered only for signed-in verified users, and the page still passes the existing `AccountSettingsTest`.
+- [ ] **Step 2: Run, expect FAIL. Step 3: Implement.** `ShowAccountSettingsController` passes `bookmarklet => BookmarkletScript::for(route('campaigns.create'))`; the view renders `<a href="{{ $bookmarklet }}" class="...">Add to Materialistic</a>` (Blade's `{{ }}` entity-encoding is correct inside an `href` attribute: browsers decode entities in attribute values; add a feature test that the unescaped `javascript:` link text does not appear in the raw HTML as an unescaped `"` break). **Step 4: Run, expect PASS**; full CI set including `npm run build` and `npx biome ci resources/`. **Step 5: Commit** (`🎇 Add an add-campaign bookmarklet`).
+
+---
+
+### Task 5: Docs, spec, changelog, push
+
+- [ ] **Step 1:** `.documentation/adding-campaigns.md` (per `.ai/guidelines/documentation.md`): the two ways to add a campaign (paste a URL, or use the bookmarklet), what is guessed and what is left to the user (target, currency, status, category, country, creator), the security rules above, and the **evidence section** from this plan's "Why not scrapers" (so nobody re-attempts scraping without checking), including that the old reward picker is gone because it needed scraping, and that "Backerkit" campaigns get `site = backerkit` from the URL.
+- [ ] **Step 2:** In `docs/superpowers/specs/2026-12-18-laravel-rebuild-design.md`, replace the scrapers bullets (Decisions, Behaviour and Open items) with: "Adding campaigns: manual form with URL prefill and a browser bookmarklet; server-side scraping dropped (sites block automated requests with Cloudflare challenges; see plan 5)". Use the Edit tool.
+- [ ] **Step 3:** CHANGELOG entry under Unreleased/Added: "Add-campaign helpers: URL prefill, canonical campaign URLs, `site` derived from the URL, and a browser bookmarklet (server-side scrapers are not included: the sites block them)."
+- [ ] **Step 4:** Full CI set + `composer audit` + `npm audit`. Expected: all green.
+- [ ] **Step 5:** Commit (`📖 Document adding campaigns`), `git push origin laravel-rebuild`, then poll `gh pr checks 9` until `test` and `build-and-push` finish and report their conclusions. `deploy-staging` is known to fail with "missing server host": do not change workflows or repo variables.
+- [ ] **Step 6 (report, not code):** state plainly that the bookmarklet's metadata reading has been tested only in unit tests (script text) and not in a real browser on a real project page.
