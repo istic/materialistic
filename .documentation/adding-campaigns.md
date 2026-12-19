@@ -45,10 +45,12 @@ needed scraping.
 
 The **end date is required** (the start date is optional). The scrapers used to
 fill both in, and without an end date a campaign is always valued at today's rate
-and is skipped by Monthly Spend and Lateness. Anyone with a pledge on a campaign,
-and admins, can correct the dates afterwards from "Edit campaign dates" on the
-pledge edit page (`/campaigns/{id}/edit`, `CampaignPolicy`). Campaigns are shared,
-so a change applies to everyone who backed it.
+and is skipped by Monthly Spend and Lateness. **Only admins** can correct the dates
+afterwards, from "Edit campaign dates" on the pledge edit page
+(`/campaigns/{id}/edit`, `CampaignPolicy`). Campaigns are shared and anyone can
+pledge to any campaign, so "has a pledge" is not a trust signal: allowing backers
+to edit would let any user move the dates for everyone. Backers who spot a wrong
+date ask an admin.
 
 A URL on an unknown site keeps its query string (`campaign.php?id=1` and `?id=2`
 are different campaigns); on a known site tracking parameters are dropped.

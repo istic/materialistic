@@ -7,9 +7,12 @@ use App\Models\User;
 
 class CampaignPolicy
 {
-    /** Campaigns are shared, so only people who pledged to one (or admins) may correct its dates. */
+    /**
+     * Campaign rows are shared by every backer and anyone can pledge to any campaign, so owning
+     * a pledge proves nothing: only admins may change the dates everyone's charts depend on.
+     */
     public function update(User $user, Campaign $campaign): bool
     {
-        return $user->can('admin.access') || $campaign->pledges()->where('user_id', $user->id)->exists();
+        return $user->can('admin.access');
     }
 }

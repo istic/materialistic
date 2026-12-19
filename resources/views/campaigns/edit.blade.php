@@ -1,6 +1,6 @@
 <x-layouts.app title="Edit campaign dates">
     <p class="text-sm"><strong>{{ $campaign->name }}</strong> by {{ $campaign->creator }}</p>
-    <p class="text-sm text-gray-700">Campaigns are shared, so a correction here changes the dates for everyone who backed it.</p>
+    <p class="text-sm text-gray-700">Campaigns are shared, so a change here moves the dates for everyone who backed it.</p>
     <form method="POST" action="{{ route('campaigns.update', $campaign) }}" class="space-y-3 max-w-lg border border-rule p-4 rounded">
         @csrf
         @method('PUT')
