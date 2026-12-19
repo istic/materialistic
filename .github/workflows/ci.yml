@@ -19,7 +19,7 @@ permissions: {}
 env:
   REGISTRY: ghcr.io
   IMAGE_NAME: ${{ github.repository }}
-  APP_NAME: "<TODO: app name, e.g. myapp>"
+  APP_NAME: materialistic
 
 jobs:
   test:
@@ -143,22 +143,19 @@ jobs:
       contents: read
 
     steps:
-      - name: Deploy staging (noop)
-        if: vars.DEPLOY_NOOP == 'true'
-        run: echo "::warning::DEPLOY_NOOP repo variable is set — skipping the actual SSH deploy. Unset it (or set to anything other than 'true') once a real staging host is configured."
-
+      # Interim: firth deploy values are hard-coded until autopelago provisions GitHub
+      # environments (vars.DEPLOY_HOST / DEPLOY_USER / DEPLOY_PATH, secrets.SSH_KEY); see
+      # istic/laravel-starter-kit#101 and aquarion/autopelago#434. Keep the four values below
+      # (host, username, key, cd path) together so that swap is a one-place change.
       - name: Deploy staging
-        if: vars.DEPLOY_NOOP != 'true'
         uses: appleboy/ssh-action@v1
         with:
-          host: ${{ secrets.SSH_HOST }}
-          username: ${{ env.APP_NAME }}
-          key: ${{ secrets.SSH_KEY }}
-          envs: APP_NAME
+          host: firth.istic.systems
+          username: materialistic
+          key: ${{ secrets.FIRTH_SSH_KEY }}
           script: |
             set -euo pipefail
-            case "$APP_NAME" in *"<TODO"*) echo "ERROR: set env.APP_NAME in ci.yml before deploying" >&2; exit 1 ;; esac
-            cd "/home/docker/${APP_NAME}-staging"
+            cd /home/docker/materialistic-staging
             timeout 300 docker compose pull || {
               echo "ERROR: docker compose pull failed or timed out after 300s"
               exit 1
@@ -188,11 +185,7 @@ jobs:
               exit 1
             }
             rm -rf public/build/assets && mkdir -p public/build && docker compose cp app:/var/www/html/public/build/assets public/build/
-            docker compose exec -T app php artisan migrate --force || {
-              echo "ERROR: Migration failed"
-              docker compose exec -T app php artisan migrate:status || true
-              exit 1
-            }
+            # No explicit migrate step: the image entrypoint migrates on start (RUN_MIGRATIONS).
 
   deploy-production:
     needs: build-and-push
@@ -205,22 +198,16 @@ jobs:
       contents: read
 
     steps:
-      - name: Deploy production (noop)
-        if: vars.DEPLOY_NOOP == 'true'
-        run: echo "::warning::DEPLOY_NOOP repo variable is set — skipping the actual SSH deploy. Unset it (or set to anything other than 'true') once a real production host is configured."
-
+      # Interim, as in deploy-staging above (same swap to environments/vars later).
       - name: Deploy production
-        if: vars.DEPLOY_NOOP != 'true'
         uses: appleboy/ssh-action@v1
         with:
-          host: ${{ secrets.SSH_HOST_PRODUCTION }}
-          username: ${{ env.APP_NAME }}
-          key: ${{ secrets.SSH_KEY }}
-          envs: APP_NAME
+          host: firth.istic.systems
+          username: materialistic
+          key: ${{ secrets.FIRTH_SSH_KEY }}
           script: |
             set -euo pipefail
-            case "$APP_NAME" in *"<TODO"*) echo "ERROR: set env.APP_NAME in ci.yml before deploying" >&2; exit 1 ;; esac
-            cd "/home/docker/${APP_NAME}"
+            cd /home/docker/materialistic
             timeout 300 docker compose pull || {
               echo "ERROR: docker compose pull failed or timed out after 300s"
               exit 1
@@ -250,8 +237,6 @@ jobs:
               exit 1
             }
             rm -rf public/build/assets && mkdir -p public/build && docker compose cp app:/var/www/html/public/build/assets public/build/
-            docker compose exec -T app php artisan migrate --force || {
-              echo "ERROR: Migration failed"
-              docker compose exec -T app php artisan migrate:status || true
-              exit 1
-            }
+            # No migrate step on purpose: production points at the existing legacy database with
+            # RUN_MIGRATIONS=false until the owner runs backup, migrate, RoleSeeder and
+            # import-legacy by hand (see docs/superpowers/plans and .documentation).
