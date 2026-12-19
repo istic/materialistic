@@ -37,6 +37,20 @@ test('it serves the logo and site icons from the Vite build', function () {
         ->assertDontSee('/images/', false);
 });
 
+test('it builds the app icons from the gift glyph on the brand red, not the starter kit placeholder', function () {
+    $config = json_decode((string) file_get_contents(base_path('resources/branding/icon-config.json')), true, flags: JSON_THROW_ON_ERROR);
+    $glyph = (string) file_get_contents(base_path($config['glyph']));
+
+    expect(strtolower($config['backgroundColor']))->toBe('#d9230f')
+        ->and($glyph)->not->toContain('<circle')
+        ->and($glyph)->toContain('viewBox')
+        ->and($glyph)->toContain('<path');
+
+    $xml = simplexml_load_string($glyph);
+
+    expect($xml)->not->toBeFalse();
+});
+
 test('it links the favicons on the app layout', function () {
     $user = User::factory()->create();
     Pledge::factory()->for($user)->create();

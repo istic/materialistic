@@ -63,6 +63,29 @@ three layouts.
 yet) would be a different case and would need `storage:link` plus a shared volume
 on the host, which is an infrastructure change.
 
+## The app icon (favicon, apple-touch and manifest icons)
+
+Generated at build time, not hand-drawn: `bin/icons/vite-plugin.js` runs
+`@istic-co/annealer` over `resources/branding/icon-config.json`, which names the glyph
+(`resources/branding/app.icon/Assets/glyph.svg`, a white gift) and the background
+colour (the brand red `#d9230f`). The output lands in `resources/icons/` (gitignored,
+rebuilt on every build) and Vite ships it from `public/build/assets` like any other
+asset. To change the icon, change the glyph or the colour, never the generated files.
+The plugin can also take a per-environment colour (`backgroundColors` keyed by
+`APP_ENV`), e.g. to tell a staging tab from production.
+
+**The glyph must be drawn on a 1200-unit canvas** (`width="1200" height="1200"
+viewBox="0 0 1200 1200"`), as the starter kit's placeholder was. The generator renders
+the SVG at its own size instead of scaling it to fit, so an SVG with a small intrinsic
+size (for example `width="100pt"`) comes out as a tiny shape in the corner. The gift is
+the original 100-unit path inside a `<g transform="translate(133.3 133.3) scale(9.333)">`.
+After changing it, build and look at `resources/icons/web-app-manifest-512x512.png`.
+`resources/branding/app.icon/icon.json` (the Apple Icon Composer document) still holds the
+kit's purple fill; the build does not use it for these outputs.
+
+The gift is the Noun Project "Gift" icon #8536586. Check its licence terms for
+attribution before launch (the Colophon is the natural place to credit it).
+
 ## Navigation
 
 `App\View\Composers\NavigationComposer` (registered for `components.layouts.app`) prepares the item list, which item is current

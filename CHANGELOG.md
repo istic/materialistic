@@ -10,6 +10,8 @@ The kit has no tagged releases yet, so earlier entries are grouped by date.
 
 ### Fixed
 
+- The favicon and app icons were the starter kit's purple placeholder circle; they are now
+  the gift glyph on the brand red (`resources/branding`).
 - The logo and the Kickstarter / Indiegogo / Fig icons returned 404 on staging: the
   deploy only ships `public/build/assets`, so images now go through Vite
   (`resources/images`, `Vite::asset()`). The favicon links are also on the app and
