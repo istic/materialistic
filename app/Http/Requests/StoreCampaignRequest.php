@@ -26,7 +26,8 @@ class StoreCampaignRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:255'],
-            'url' => ['required', 'url', 'max:255'],
+            'url' => ['required', 'url:http,https', 'max:255'],
+            'photo' => ['nullable', 'url:http,https', 'max:255'],
             'target' => ['required', 'integer', 'min:0'],
             'status' => ['required', Rule::enum(CampaignStatus::class)],
             'creator' => ['required', 'string', 'max:255'],
