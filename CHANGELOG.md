@@ -10,6 +10,9 @@ The kit has no tagged releases yet, so earlier entries are grouped by date.
 
 ### Changed
 
+- Restored the original look: red navbar with the gift-box logo, Glyphicons, Josefin Sans/Comfortaa (self-hosted),
+  original button and tab styles. See `.documentation/look-and-feel.md` for the contrast adjustments.
+
 - Parity fixes from a side-by-side review with the original: nearest-rate
   fallback and `rates:backfill`, tabbed pledge list with home-currency values
   and an arrival-date form, readable lateness chart, a profile page with email
