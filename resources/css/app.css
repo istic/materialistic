@@ -1,0 +1,290 @@
+@import 'tailwindcss';
+@import '@fontsource/josefin-sans/latin-300.css';
+@import '@fontsource/josefin-sans/latin-400.css';
+@import '@fontsource/josefin-sans/latin-700.css';
+@import '@fontsource/comfortaa/latin-400.css';
+@import '@fontsource/comfortaa/latin-700.css';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+
+/*
+ * Colours and fonts come from the original app's Bootswatch Simplex theme
+ * (bootstrap.css + materialistic.css). Where the original fell below WCAG AA
+ * (4.5:1) for small text, the nearest passing tint is used; see
+ * .documentation/look-and-feel.md.
+ */
+@theme {
+    --font-sans: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    --font-display: 'Josefin Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    --font-logo: 'Comfortaa', cursive;
+
+    --color-brand: #d9230f;
+    --color-brand-dark: #a91b0c;
+    --color-brand-hover: #91170a;
+    --color-brand-on-black: #e32510;
+    --color-page: #f7f7f7;
+    --color-ink: #333;
+    --color-rule: #ddd;
+    --color-success: #388700;
+    --color-danger-orange: #aa6718;
+    --color-info: #027faa;
+    --color-default-grey: #474949;
+    --color-istic: #ffd300;
+}
+
+@layer base {
+    body {
+        font-family: var(--font-sans);
+        font-size: 13px;
+        color: var(--color-ink);
+        background-color: var(--color-page);
+    }
+
+    h1,
+    h2,
+    h3 {
+        font-family: var(--font-display);
+    }
+
+    main a:not(.btn) {
+        color: var(--color-brand);
+        text-decoration: none;
+    }
+
+    main a:not(.btn):hover,
+    main a:not(.btn):focus {
+        color: var(--color-brand-hover);
+        text-decoration: underline;
+    }
+}
+
+@font-face {
+    font-family: 'Glyphicons Halflings';
+    src:
+        url('../fonts/glyphicons-halflings-regular.woff') format('woff'),
+        url('../fonts/glyphicons-halflings-regular.ttf') format('truetype');
+}
+
+.glyphicon {
+    position: relative;
+    top: 1px;
+    display: inline-block;
+    font-family: 'Glyphicons Halflings', sans-serif;
+    font-style: normal;
+    font-weight: 400;
+    line-height: 1;
+}
+
+.glyphicon-user::before {
+    content: '\e008';
+}
+
+.glyphicon-ok::before {
+    content: '\e013';
+}
+
+.glyphicon-remove::before {
+    content: '\e014';
+}
+
+.glyphicon-time::before {
+    content: '\e023';
+}
+
+.glyphicon-book::before {
+    content: '\e043';
+}
+
+.glyphicon-list::before {
+    content: '\e056';
+}
+
+.glyphicon-edit::before {
+    content: '\e065';
+}
+
+.glyphicon-gift::before {
+    content: '\e102';
+}
+
+.glyphicon-calendar::before {
+    content: '\e109';
+}
+
+.glyphicon-log-out::before {
+    content: '\e163';
+}
+
+.glyphicon-stats::before {
+    content: '\e185';
+}
+
+@layer components {
+    .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35em;
+        padding: 8px 12px;
+        font-size: 13px;
+        font-weight: 400;
+        line-height: 1.43;
+        color: #fff;
+        text-align: center;
+        white-space: nowrap;
+        cursor: pointer;
+        border: 1px solid transparent;
+        border-radius: 4px;
+    }
+
+    .btn:hover,
+    .btn:focus {
+        color: #fff;
+        text-decoration: none;
+    }
+
+    .btn:active {
+        box-shadow: inset 0 3px 5px rgb(0 0 0 / 12.5%);
+    }
+
+    .btn-xs {
+        padding: 1px 5px;
+        font-size: 12px;
+        line-height: 1.5;
+        border-radius: 3px;
+    }
+
+    .btn-success {
+        background-color: var(--color-success);
+        border-color: var(--color-success);
+    }
+
+    .btn-success:hover,
+    .btn-success:focus {
+        background-color: #2c6b00;
+        border-color: #245700;
+    }
+
+    .btn-danger {
+        background-color: var(--color-danger-orange);
+        border-color: var(--color-danger-orange);
+    }
+
+    .btn-danger:hover,
+    .btn-danger:focus {
+        background-color: #8f5412;
+        border-color: #7d4910;
+    }
+
+    .btn-default {
+        background-color: var(--color-default-grey);
+        border-color: var(--color-default-grey);
+    }
+
+    .btn-default:hover,
+    .btn-default:focus {
+        background-color: #333434;
+        border-color: #292a2a;
+    }
+
+    .btn-info {
+        background-color: var(--color-info);
+        border-color: var(--color-info);
+    }
+
+    .btn-info:hover,
+    .btn-info:focus {
+        background-color: #026a8f;
+        border-color: #015c7d;
+    }
+
+    .btn-primary {
+        background-color: var(--color-brand);
+        border-color: var(--color-brand);
+    }
+
+    .btn-primary:hover,
+    .btn-primary:focus {
+        background-color: #b31d0c;
+        border-color: #a01a0b;
+    }
+
+    .btn-group {
+        display: inline-flex;
+        vertical-align: middle;
+    }
+
+    .btn-group > .btn {
+        position: relative;
+    }
+
+    .btn-group > .btn:hover,
+    .btn-group > .btn:focus {
+        z-index: 2;
+    }
+
+    .btn-group > .btn:not(:first-child) {
+        margin-left: -1px;
+    }
+
+    .btn-group > .btn:not(:first-child):not(:last-child) {
+        border-radius: 0;
+    }
+
+    .btn-group > .btn:first-child:not(:last-child) {
+        border-top-right-radius: 0;
+        border-bottom-right-radius: 0;
+    }
+
+    .btn-group > .btn:last-child:not(:first-child) {
+        border-top-left-radius: 0;
+        border-bottom-left-radius: 0;
+    }
+
+    .nav-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        border-bottom: 1px solid var(--color-rule);
+    }
+
+    .nav-tabs-item {
+        margin-right: 2px;
+        margin-bottom: -1px;
+        padding: 8px 15px;
+        line-height: 1.43;
+        border: 1px solid transparent;
+        border-radius: 4px 4px 0 0;
+    }
+
+    .nav-tabs-item:hover {
+        border-color: #eee #eee var(--color-rule);
+    }
+
+    .nav-tabs-item[aria-current] {
+        color: #555;
+        cursor: default;
+        background-color: var(--color-page);
+        border-color: var(--color-rule);
+        border-bottom-color: transparent;
+    }
+
+    .table-clean {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    .table-clean th {
+        text-align: left;
+        border-bottom: 2px solid var(--color-rule);
+    }
+
+    .table-clean td {
+        border-top: 1px solid var(--color-rule);
+    }
+
+    .table-clean th,
+    .table-clean td {
+        padding: 8px;
+        vertical-align: top;
+    }
+}

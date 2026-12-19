@@ -1,0 +1,58 @@
+<x-layouts.app title="Profile">
+    <form method="POST" action="{{ route('profile.update') }}" class="space-y-3 max-w-lg border border-rule p-4 rounded">
+        @csrf
+        @method('PUT')
+        <h2 class="font-semibold">Details</h2>
+        <label class="block text-sm">Name <input name="name" value="{{ old('name', $user->name) }}" required class="w-full border rounded p-2"></label>
+        <label class="block text-sm">Email <input type="email" name="email" value="{{ old('email', $user->email) }}" required class="w-full border rounded p-2"></label>
+        <label class="block text-sm">Pronouns
+            <select name="pronoun" class="w-full border rounded p-2">
+                <option value="">Prefer not to say</option>
+                @foreach ($pronouns as $pronoun)
+                    <option value="{{ $pronoun->value }}" @selected(old('pronoun', $user->pronoun?->value) === $pronoun->value)>{{ $pronoun->label() }}</option>
+                @endforeach
+            </select>
+        </label>
+        <label class="block text-sm">Home currency
+            <select name="home_currency" class="w-full border rounded p-2">
+                <option value="" @selected(old('home_currency', $user->home_currency) === null)>Not set</option>
+                @foreach ($currencies as $code)
+                    <option value="{{ $code }}" @selected(old('home_currency', $user->home_currency) === $code)>{{ $code }}</option>
+                @endforeach
+            </select>
+        </label>
+        <label class="block text-sm">Current password (only needed to change your email)
+            <input type="password" name="current_password" autocomplete="current-password" class="w-full border rounded p-2">
+        </label>
+        <button class="btn btn-primary">Save</button>
+    </form>
+
+    <form method="POST" action="{{ route('profile.password') }}" class="space-y-3 max-w-lg border border-rule p-4 rounded">
+        @csrf
+        @method('PUT')
+        <h2 class="font-semibold">Password</h2>
+        <label class="block text-sm">Current password <input type="password" name="current_password" required autocomplete="current-password" class="w-full border rounded p-2"></label>
+        <label class="block text-sm">New password <input type="password" name="password" required autocomplete="new-password" class="w-full border rounded p-2"></label>
+        <label class="block text-sm">Confirm new password <input type="password" name="password_confirmation" required autocomplete="new-password" class="w-full border rounded p-2"></label>
+        <p class="text-xs text-gray-600">Signed up with a passkey and never set a password? <a href="{{ route('password.request') }}">Use "Forgot your password"</a> to set one first.</p>
+        <button class="btn btn-primary">Change password</button>
+    </form>
+
+    <div class="space-y-2 max-w-lg border border-rule p-4 rounded">
+        <h2 class="font-semibold">Passkeys</h2>
+        <p class="text-sm">You have {{ $passkeyCount }} {{ str('passkey')->plural($passkeyCount) }}.</p>
+        <p><a href="{{ route('account.passkeys') }}" class="text-sm">Manage passkeys</a></p>
+    </div>
+
+    @can('admin.access')
+        <div class="space-y-2 max-w-lg border border-rule p-4 rounded">
+            <h2 class="font-semibold">Admin</h2>
+            <p><a href="{{ route('admin.users.index') }}" class="btn btn-default"><x-icon name="list" /> Manage users</a></p>
+        </div>
+    @endcan
+
+    <form method="POST" action="{{ route('logout') }}" class="max-w-lg">
+        @csrf
+        <button class="btn btn-default"><x-icon name="log-out" /> Log out</button>
+    </form>
+</x-layouts.app>

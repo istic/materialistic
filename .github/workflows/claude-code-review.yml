@@ -1,0 +1,23 @@
+name: "[Review] Claude Code"
+
+# Calls the shared review workflow. It skips draft PRs, fork PRs and Dependabot PRs itself.
+# - `id-token: write` is always required: authentication is workload identity federation
+#   (the job's OIDC token is exchanged for Anthropic credentials), so no secret is stored.
+# - Federation IDs come from the ANTHROPIC_* Actions variables, else the shared defaults.
+on:
+  pull_request:
+    types: [opened, ready_for_review]
+
+permissions: {}
+
+jobs:
+  review:
+    uses: istic/shared-workflows/.github/workflows/claude-code-review.yml@v1
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: read
+      id-token: write
+    with:
+      # Post as the Claude GitHub App rather than github-actions[bot]; the app must be installed on the repo.
+      use_claude_app: true

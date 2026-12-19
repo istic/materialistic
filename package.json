@@ -1,23 +1,29 @@
 {
-  "name": "material.istic.net",
-  "version": "1.0.0",
-  "description": "Materialistic",
-  "main": "index.js",
-  "dependencies": {
-    "autosize": "^4.0.2"
-  },
-  "devDependencies": {},
-  "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
-  },
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/istic/materialistic.git"
-  },
-  "author": "",
-  "license": "ISC",
-  "bugs": {
-    "url": "https://github.com/istic/materialistic/issues"
-  },
-  "homepage": "https://github.com/istic/materialistic#readme"
+    "$schema": "https://www.schemastore.org/package.json",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "build": "vite build",
+        "dev": "vite",
+        "format": "biome format --write resources/",
+        "format:check": "biome format resources/",
+        "lint": "biome lint --write resources/",
+        "lint:check": "biome lint resources/"
+    },
+    "devDependencies": {
+        "@biomejs/biome": "^2.6.8",
+        "@istic-co/annealer": "^2.0.0",
+        "@tailwindcss/vite": "^4.3.5",
+        "concurrently": "^10.0.7",
+        "laravel-vite-plugin": "^3.2",
+        "tailwindcss": "^4.3.4",
+        "vite": "^8.3.8"
+    },
+    "dependencies": {
+        "@fontsource/comfortaa": "^5.3.1",
+        "@fontsource/josefin-sans": "^5.3.1",
+        "@istic-co/otel-browser-errors": "^0.3.0",
+        "@laravel/passkeys": "^0.4.1",
+        "chart.js": "^4.6.3"
+    }
 }
