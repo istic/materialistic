@@ -3,7 +3,7 @@
         <p class="text-sm">Set your home currency in <a href="{{ route('account.settings') }}" class="underline">Settings</a>; values are shown in USD.</p>
     @endunless
     @if ($lateness['unconverted'] > 0)
-        <p class="text-sm">{{ $lateness['unconverted'] }} pledge(s) could not be converted to {{ $home }} (no exchange rate) and are plotted with a value of zero.</p>
+        <p class="text-sm">{{ $lateness['unconverted'] }} pledge(s) could not be converted to {{ $home }} (no exchange rate); they are listed below but not plotted.</p>
     @endif
     @if ($lateness['dropped'] > 0)
         <p class="text-sm">{{ $lateness['dropped'] }} pledge(s) are left out because their deadline is not after their campaign ended.</p>
@@ -15,7 +15,19 @@
         <a href="{{ route('breakdown.lateness', ['status' => 'waiting']) }}" class="{{ $status === 'waiting' ? 'font-semibold' : 'underline' }}">In Flight</a>
     </p>
 
-    <div class="h-96 bg-white rounded shadow p-2"><canvas data-chart="bubble" data-title="Lateness against time allowed ({{ $home }})"
+    <p class="text-sm">
+        <label>Category
+            <select data-category-filter="lateness-chart" class="border rounded p-1">
+                <option value="">All categories</option>
+                @foreach ($lateness['datasets'] as $dataset)
+                    <option value="{{ $dataset['label'] }}">{{ $dataset['label'] }}</option>
+                @endforeach
+            </select>
+        </label>
+    </p>
+
+    <div class="min-h-[420px] lg:h-[600px] bg-white rounded shadow p-2"><canvas id="lateness-chart" data-chart="bubble" data-legend="off" data-currency="{{ $home }}"
+        data-title="Lateness against time allowed ({{ $home }})"
         data-datasets="{{ json_encode($lateness['datasets']) }}"></canvas></div>
 
     <table class="w-full text-sm bg-white rounded shadow">
@@ -31,7 +43,7 @@
             @foreach ($lateness['points'] as $point)
                 <tr class="border-b">
                     <td class="p-2">{{ $point['name'] }}</td>
-                    <td class="p-2">{{ number_format($point['value'], 2) }}</td>
+                    <td class="p-2">{{ $point['value'] === null ? '-' : number_format($point['value'], 2) }}</td>
                     <td class="p-2">{{ $point['category'] }}</td>
                     <td class="p-2">{{ number_format($point['lateness'], 1) }}</td>
                 </tr>

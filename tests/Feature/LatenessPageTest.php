@@ -49,12 +49,12 @@ test('it builds a point per eligible pledge and drops the rest', function () {
     expect($result['datasets'])->toEqual([
         [
             'label' => 'Games',
-            'data' => [['x' => 10.0, 'y' => 4.0, 'r' => 24.0, 'name' => 'Early Camp', 'status' => 'Arrived Late']],
+            'data' => [['x' => 10.0, 'y' => 4.0, 'r' => 24.0, 'name' => 'Early Camp', 'category' => 'Games', 'status' => 'Arrived Late', 'value' => 100.0]],
             'backgroundColor' => 'rgba(22,163,74,0.5)',
         ],
         [
             'label' => 'Tabletop',
-            'data' => [['x' => 11.0, 'y' => 2.0, 'r' => 14.0, 'name' => 'Late Camp', 'status' => 'In Progress, but Late']],
+            'data' => [['x' => 11.0, 'y' => 2.0, 'r' => 14.0, 'name' => 'Late Camp', 'category' => 'Tabletop', 'status' => 'In Progress, but Late', 'value' => 25.0]],
             'backgroundColor' => 'rgba(37,99,235,0.5)',
         ],
     ]);
@@ -124,4 +124,44 @@ test('it needs a signed in verified user for the lateness pages', function () {
     get('/my/by-lateness')->assertRedirect('/login');
     get('/my/by-lateness/waiting')->assertRedirect('/login');
     get('/my/in-flight')->assertRedirect('/login');
+});
+
+test('it renders a category filter, a tall chart container and no legend', function () {
+    Carbon::setTestNow('2025-01-01');
+    $user = User::factory()->create(['home_currency' => 'USD']);
+    $zeta = Campaign::factory()->create(['currency' => 'USD', 'name' => 'Zeta Camp', 'category' => 'Zeta', 'date_end' => '2024-10-02']);
+    $alpha = Campaign::factory()->create(['currency' => 'USD', 'name' => 'Alpha Camp', 'category' => 'Alpha', 'date_end' => '2024-10-02']);
+    Pledge::factory()->for($user)->for($zeta)->create(['value' => 10, 'date_promised' => '2024-12-18']);
+    Pledge::factory()->for($user)->for($alpha)->create(['value' => 10, 'date_promised' => '2024-12-18']);
+    actingAs($user);
+
+    get('/my/by-lateness')->assertOk()
+        ->assertSee('data-chart="bubble"', false)
+        ->assertSee('data-legend="off"', false)
+        ->assertSee('data-currency="USD"', false)
+        ->assertSee('lg:h-[600px]', false)
+        ->assertSee('min-h-[420px]', false)
+        ->assertSee('data-category-filter', false)
+        ->assertSeeInOrder(['All categories', '>Alpha</option>', '>Zeta</option>'], false);
+});
+
+test('it leaves unconverted pledges out of the chart but keeps them in the table', function () {
+    Carbon::setTestNow('2025-01-01');
+    $user = User::factory()->create(['home_currency' => 'GBP']);
+    $campaign = Campaign::factory()->create(['currency' => 'EUR', 'name' => 'Unrated Camp', 'category' => 'Games', 'date_end' => '2024-10-02']);
+    Pledge::factory()->for($user)->for($campaign)->create(['value' => 10, 'date_promised' => '2024-12-18']);
+    actingAs($user);
+
+    $result = app(BuildLatenessPointsAction::class)->execute($user->pledges()->with('campaign')->get(), 'GBP', false);
+
+    expect($result['unconverted'])->toBe(1)
+        ->and($result['datasets'])->toBe([])
+        ->and($result['points'])->toHaveCount(1)
+        ->and($result['points'][0]['value'])->toBeNull();
+
+    get('/my/by-lateness')->assertOk()
+        ->assertSee('Unrated Camp')
+        ->assertSee('1 pledge(s) could not be converted to GBP (no exchange rate); they are listed below but not plotted.')
+        ->assertSee('<td class="p-2">-</td>', false)
+        ->assertDontSee('Unrated Camp</option>', false);
 });

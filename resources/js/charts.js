@@ -35,7 +35,8 @@ for (const el of document.querySelectorAll('canvas[data-chart="stacked-bar"]')) 
 }
 
 for (const el of document.querySelectorAll('canvas[data-chart="bubble"]')) {
-    new Chart(el, {
+    const currency = el.dataset.currency ?? '';
+    const chart = new Chart(el, {
         type: 'bubble',
         data: { datasets: read(el, 'datasets') },
         options: {
@@ -46,9 +47,30 @@ for (const el of document.querySelectorAll('canvas[data-chart="bubble"]')) {
                 y: { title: { display: true, text: 'Lateness (weeks)' } },
             },
             plugins: {
+                legend: { display: el.dataset.legend !== 'off' },
                 title: { display: true, text: el.dataset.title },
-                tooltip: { callbacks: { label: (ctx) => `${ctx.raw.name}: ${ctx.raw.status}` } },
+                tooltip: {
+                    callbacks: {
+                        label: (ctx) => [
+                            ctx.raw.name,
+                            `Category: ${ctx.raw.category}`,
+                            `Status: ${ctx.raw.status}`,
+                            `Value: ${ctx.raw.value.toFixed(2)} ${currency}`,
+                            `Allocated: ${ctx.raw.x} weeks`,
+                            `Late: ${ctx.raw.y} weeks`,
+                        ],
+                    },
+                },
             },
         },
     });
+
+    for (const select of document.querySelectorAll(`select[data-category-filter="${el.id}"]`)) {
+        select.addEventListener('change', () => {
+            chart.data.datasets.forEach((dataset, index) => {
+                chart.setDatasetVisibility(index, select.value === '' || dataset.label === select.value);
+            });
+            chart.update();
+        });
+    }
 }

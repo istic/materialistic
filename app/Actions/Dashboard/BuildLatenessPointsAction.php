@@ -20,7 +20,7 @@ class BuildLatenessPointsAction
     /**
      * @param  Collection<int, Pledge>  $pledges  with `campaign` eager loaded
      * @return array{
-     *     points: list<array{name: string, category: string, value: float, allocated: float, lateness: float, status: string}>,
+     *     points: list<array{name: string, category: string, value: float|null, allocated: float, lateness: float, status: string}>,
      *     datasets: list<array{label: string, data: list<array<string, mixed>>, backgroundColor: string}>,
      *     dropped: int,
      *     unconverted: int
@@ -63,7 +63,7 @@ class BuildLatenessPointsAction
             $points[] = [
                 'name' => $pledge->campaign->name,
                 'category' => $pledge->campaign->category ?? 'Uncategorised',
-                'value' => $value ?? 0.0,
+                'value' => $value,
                 'allocated' => $allocated,
                 'lateness' => (float) $pledge->latenessInWeeks($reasonable),
                 'status' => $pledge->status($reasonable)->label(),
@@ -81,21 +81,25 @@ class BuildLatenessPointsAction
     }
 
     /**
-     * @param  list<array{name: string, category: string, value: float, allocated: float, lateness: float, status: string}>  $points
+     * @param  list<array{name: string, category: string, value: float|null, allocated: float, lateness: float, status: string}>  $points
      * @return list<array{label: string, data: list<array<string, mixed>>, backgroundColor: string}>
      */
     private function datasets(array $points): array
     {
-        $maxValue = max([0.0, ...array_column($points, 'value')]);
+        // Pledges without a convertible value are listed in the table but not plotted.
+        $plotted = array_filter($points, fn (array $point) => $point['value'] !== null);
+        $maxValue = max([0.0, ...array_column($plotted, 'value')]);
         $byCategory = [];
 
-        foreach ($points as $point) {
+        foreach ($plotted as $point) {
             $byCategory[$point['category']][] = [
                 'x' => $point['allocated'],
                 'y' => $point['lateness'],
                 'r' => $maxValue > 0 ? 4 + 20 * sqrt($point['value'] / $maxValue) : 4.0,
                 'name' => $point['name'],
+                'category' => $point['category'],
                 'status' => $point['status'],
+                'value' => $point['value'],
             ];
         }
 
