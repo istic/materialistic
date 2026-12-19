@@ -19,7 +19,6 @@ updates:
   - package-ecosystem: "docker"
     directories:
       - "/docker/production"
-      - "/docker/cloudflared"
     schedule:
       interval: "weekly"
     target-branch: "dependabot-updates"
