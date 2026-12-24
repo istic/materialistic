@@ -17,7 +17,7 @@
         "concurrently": "^10.1.0",
         "laravel-vite-plugin": "^3.2",
         "tailwindcss": "^4.3.4",
-        "vite": "^8.4.4"
+        "vite": "^8.4.5"
     },
     "dependencies": {
         "@fontsource/comfortaa": "^5.3.1",
