@@ -57,7 +57,7 @@ return [
     /*
     | Proxies whose X-Forwarded-* headers are trusted: '*' or a comma-separated
     | list of IPs/CIDRs. Leave unset unless the app is only reachable through a
-    | reverse proxy or tunnel (e.g. the dev Cloudflare tunnel).
+    | reverse proxy or tunnel.
     */
     'trusted_proxies' => env('TRUSTED_PROXIES'),
 

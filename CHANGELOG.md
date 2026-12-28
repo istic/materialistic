@@ -8,6 +8,11 @@ The kit has no tagged releases yet, so earlier entries are grouped by date.
 
 ## Unreleased
 
+### Removed
+
+- The dev Cloudflare tunnel (the `cloudflared` Sail service, `docker/cloudflared/` and its
+  Dependabot entry). It was only for testing passkeys from other devices.
+
 ### Fixed
 
 - Review findings: new campaigns now require an end date (editable afterwards from the
