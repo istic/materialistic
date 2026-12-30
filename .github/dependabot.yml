@@ -22,3 +22,9 @@ updates:
     schedule:
       interval: "weekly"
     target-branch: "dependabot-updates"
+    ignore:
+      # The php:8.6 image has no pecl, so install-php-extensions can't build
+      # opentelemetry and the production image fails. Remove this once that
+      # extension installs on 8.6.
+      - dependency-name: "php"
+        versions: [">= 8.6, < 8.7"]
