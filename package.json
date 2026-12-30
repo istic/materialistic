@@ -11,19 +11,19 @@
         "lint:check": "biome lint resources/"
     },
     "devDependencies": {
-        "@biomejs/biome": "^2.6.11",
+        "@biomejs/biome": "^2.6.12",
         "@istic-co/annealer": "^2.0.0",
         "@tailwindcss/vite": "^4.3.5",
         "concurrently": "^10.1.0",
         "laravel-vite-plugin": "^3.2",
         "tailwindcss": "^4.3.4",
-        "vite": "^8.4.5"
+        "vite": "^8.4.6"
     },
     "dependencies": {
-        "@fontsource/comfortaa": "^5.3.1",
-        "@fontsource/josefin-sans": "^5.3.1",
+        "@fontsource/comfortaa": "^6.0.0",
+        "@fontsource/josefin-sans": "^6.0.0",
         "@istic-co/otel-browser-errors": "^0.3.0",
         "@laravel/passkeys": "^0.4.2",
-        "chart.js": "^4.6.3"
+        "chart.js": "^4.6.4"
     }
 }
